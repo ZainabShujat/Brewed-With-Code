@@ -6,7 +6,6 @@ import * as THREE from 'three'
 import { Html } from '@react-three/drei'
 import { C } from '../data/palette'
 import { mat, glass, glow } from './mats'
-import { PlusSpot } from './PlusSpot'
 import { RBox, Puck } from './Soft'
 import { Reveal } from './Reveal'
 import { Bar } from './Bar'
@@ -321,7 +320,7 @@ export function Interior({ cutaway, pov, only = '' }: { cutaway: boolean; pov: b
           </group>
         </Reveal>
       ))}
-      {PLUS_SPOTS.map(([x, z]) => <Reveal key={`${x}${z}`} id="plus" at={[x, 0, z]}><PlusSpot position={[x, 0, z]} /></Reveal>)}
+      {/* (21 Nov: the ⊕ expansion spots on the floor are gone: nothing to buy there yet, and they read as clutter) */}
       {HQ && <pointLight position={[-4, 4.2, -4]} intensity={4.5} distance={13} color="#ffd9c2" />}
       {HQ && <pointLight position={[4, 4.2, -4]} intensity={4.5} distance={13} color="#ffd9c2" />}
       {HQ && <pointLight position={[-3, 4.2, 5]} intensity={4} distance={13} color="#ffe2c8" />}
