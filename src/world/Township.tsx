@@ -17,6 +17,7 @@ type Part = { k: 'box' | 'cyl' | 'sph' | 'cone' | 'hex' | 'win'; p: V3; s: V3; r
 const ROAD = '#6f6273', LINE = '#fff6ec'
 export const AVE = [62, 92, 124] // a green strip between the outer road and the first homes, then wider blocks // avenue centres, metres outside the market wall
 export const CROSS = [-38, -10, (S.padA[0] + S.padB[1]) / 2, 54] // cross streets (z)
+const RING_OUT = 14 + 4 + 1.8 // the outer road (Outskirts RING: 14 m out, 8 m wide) + its pavement: the near row starts here
 const ROAD_W = 6
 
 class Kit {
@@ -116,6 +117,20 @@ function buildTown(side: -1 | 1) {
   const cols: [number, number][] = [[AVE[0] + 4, AVE[1] - 4], [AVE[1] + 4, AVE[2] - 4], [AVE[2] + 4, AVE[2] + 20]]
   const rows: [number, number][] = [[CROSS[0] + 4, CROSS[1] - 4], [CROSS[1] + 4, CROSS[2] - 5], [CROSS[2] + 5, CROSS[3] - 4], [CROSS[3] + 4, 66]] // from just behind the café's depth forward: nothing behind the back wall (that's the forest)
   const dense = quality.high ? 1 : 0.75
+  // 21 Nov ("the empty space is annoying"): the strip between the outer road and the first avenue was 40 m of bare grass.
+  // Pack it with a tight row of small homes, terrace style (book houses / marshmallow cottages, ~6.5 m lots), on the
+  // same blocks as the rest; the lane into the township (the middle cross street) stays clear.
+  const NEAR: [number, number] = [RING_OUT + 2, AVE[0] - 4]
+  rows.forEach(([z0, z1]) => {
+    const step = 6.5, nx = Math.max(1, Math.floor((NEAR[1] - NEAR[0]) / step)), nz = Math.max(1, Math.floor((z1 - z0) / step))
+    const lx = (NEAR[1] - NEAR[0]) / nx, lz = (z1 - z0) / nz
+    for (let ix = 0; ix < nx; ix++) for (let iz = 0; iz < nz; iz++) {
+      if (r() > Math.max(dense, 0.92)) continue
+      const a = NEAR[0] + lx * (ix + 0.5), z = z0 + lz * (iz + 0.5), x = side * (S.X + a)
+      if (side > 0) bookHouse(kit, x, z, r() < 0.5 ? Math.PI / 2 * -side : (r() < 0.5 ? 0 : Math.PI), r)
+      else mallowHouse(kit, x, z, r() * 6.28, r)
+    }
+  })
   cols.forEach(([a0, a1], ci) => rows.forEach(([z0, z1]) => {
     const step = ci === 0 ? 7.5 : 12.5 // (playtest 20 Nov: closer together, a proper neighbourhood)
     // lots laid out evenly INSIDE the block, so nothing spills onto a street; each lot's half-size decides what fits
@@ -164,7 +179,7 @@ function Streets({ side }: { side: -1 | 1 }) {
   const roads = useMemo(() => {
     const out: { p: V3; s: [number, number] }[] = []
     for (const a of AVE) out.push({ p: [side * (S.X + a), 0.035, 14], s: [ROAD_W, 110] })
-    for (const z of CROSS.slice(0)) out.push({ p: [side * (S.X + (AVE[0] + AVE[2] + 20) / 2), 0.036, z], s: [AVE[2] + 20 - AVE[0], ROAD_W] })
+    for (const z of CROSS.slice(0)) out.push({ p: [side * (S.X + (RING_OUT + AVE[2] + 20) / 2), 0.036, z], s: [AVE[2] + 20 - RING_OUT, ROAD_W] }) // (21 Nov: from the outer road, through the new near row)
     return out
   }, [side])
   return (
