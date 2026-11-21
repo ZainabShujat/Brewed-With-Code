@@ -9,3 +9,4 @@ music-previews/
 .test-build
 tests/out
 *.tsbuildinfo
+asset-src/

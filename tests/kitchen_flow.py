@@ -46,11 +46,14 @@ with sync_playwright() as p:
         pg.screenshot(path=f'{OUT}/kitchen-bowl-{dev}.png')
         w = W('kitchen:whisk')
         pg.mouse.move(*w); pg.mouse.down(); pg.wait_for_timeout(1300); pg.screenshot(path=f'{OUT}/kitchen-stir-{dev}.png')
-        for _ in range(60):  # keep holding until the bowl is done (slow test renderers stir per frame)
-            if S("window.__kitchen.getState().batter.vanilla") >= 3: break
+        for _ in range(60):  # keep holding until the bowl is smooth (slow test renderers stir per frame)
+            if S("window.__kitchen.getState().bowl.stir") >= 1: break
             pg.wait_for_timeout(100)
         pg.mouse.up(); pg.wait_for_timeout(400)
-        check(S("window.__kitchen.getState().batter.vanilla") == 3, f'{dev}: holding the whisk makes 3 layers of vanilla batter')
+        check(S("window.__kitchen.getState().bowl.stir") >= 1 and S("window.__kitchen.getState().batter.vanilla") == 0, f'{dev}: holding the whisk makes it smooth (the batter waits in the bowl)')
+        # 21 Nov: pour it into the vanilla tub on the side shelf (a real click on the tub)
+        pg.mouse.click(*W('kitchen:batter-vanilla')); pg.wait_for_timeout(700); pg.screenshot(path=f'{OUT}/kitchen-pourout-{dev}.png'); pg.wait_for_timeout(1300)
+        check(S("window.__kitchen.getState().batter.vanilla") == 3, f'{dev}: clicking the tub pours it in: 3 layers of vanilla batter')
         pg.screenshot(path=f'{OUT}/kitchen-done-{dev}.png')
         # the cake bench pours it
         S("window.__game.getState().setMode('cake')"); pg.wait_for_timeout(2000)

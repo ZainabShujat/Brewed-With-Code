@@ -9,14 +9,26 @@ import * as THREE from 'three'
 type V3 = [number, number, number]
 const BASE = (import.meta as unknown as { env: { BASE_URL: string } }).env.BASE_URL
 // fk:<name> = Kenney Food Kit (CC0, public/assets/foodkit): tiny low-poly props sharing one 512 px palette texture
-const url = (n: string) => n.startsWith('sf:') ? `${BASE}assets/sketchfab/${n.slice(3)}/scene.gltf` : n.startsWith('fk:') ? `${BASE}assets/foodkit/${n.slice(3)}.glb` : `${BASE}assets/${n}/model.gltf`
+// tt:<pack>/<name> = Tiny Treats by Isa Lousberg (CC0, public/assets/tinytreats/{bakery,goods}): soft stylised props, one
+// 1024 px gradient atlas per pack (21 Nov: the kitchen props upgrade, the Kenney ones read too plain up close)
+const url = (n: string) => n.startsWith('sf:') ? `${BASE}assets/sketchfab/${n.slice(3)}/scene.gltf` : n.startsWith('fk:') ? `${BASE}assets/foodkit/${n.slice(3)}.glb` : n.startsWith('tt:') ? `${BASE}assets/tinytreats/${n.slice(3)}.gltf` : `${BASE}assets/${n}/model.gltf`
 const BIG = new Set(['coffee_table_round_01', 'bar_chair_round_01', 'potted_plant_01', 'sf:espresso', 'sf:table'])
 const _b = new THREE.Box3(), _s = new THREE.Vector3(), _c = new THREE.Vector3()
+// RAM (21 Nov): every Tiny Treats glTF points at its own copy of the pack's 1024 px atlas, so 20 props = 20 uploads of the
+// same picture (~5 MB of GPU memory each). Keep ONE texture per pack and point every tt: material at it.
+const TT_TEX = new Map<string, THREE.Texture>()
+function shareTT(name: string, root: THREE.Object3D) {
+  const pack = name.slice(3).split('/')[0]
+  root.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!m || !m.map) return
+    const t = TT_TEX.get(pack); if (!t) { TT_TEX.set(pack, m.map); return }
+    if (m.map !== t) { m.map.dispose(); m.map = t; m.needsUpdate = true } })
+}
 
 type P = { name: string; scale?: number | V3; pos?: V3; rot?: V3; fit?: number }
 function Inner({ name, scale = 1, pos = [0, 0, 0], rot = [0, 0, 0], fit }: P) {
   const { scene } = useGLTF(url(name))
   const obj = useMemo(() => {
+    if (name.startsWith('tt:')) shareTT(name, scene) // (on the cached scene: its clones share these materials)
     const c = scene.clone(true)
     c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = BIG.has(name); m.receiveShadow = BIG.has(name) } })
     // the espresso machine is all metal in its texture, and with no environment map (the game skips it to save the

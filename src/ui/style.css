@@ -1037,7 +1037,7 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 .khud { width: 210px; gap: 7px; padding: 10px 12px; }
 .kh-h { display: flex; align-items: center; gap: 6px; font-size: 14px; }
 .kh-fl { display: flex; gap: 4px; }
-.kh-fl button { display: flex; align-items: center; gap: 5px; flex: 1; justify-content: center; padding: 4px 4px; background: #fff; box-shadow: 0 2px 0 #ead2df; text-transform: capitalize; font-size: 11px; }
+.kh-fl button { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 1 1 0; min-width: 0; justify-content: center; padding: 5px 2px 4px; background: #fff; box-shadow: 0 2px 0 #ead2df; text-transform: capitalize; font-size: 10.5px; white-space: nowrap; } /* 21 Nov: dot above the label, three equal chips: "Strawberry" no longer spills out of the panel */
 .kh-fl button i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1.5px solid #3d1846; }
 .kh-fl button.on { background: #fff0f6; outline: 2px solid #ff7fb6; color: #5e2a75; }
 .kh-list { display: flex; flex-direction: column; gap: 3px; }

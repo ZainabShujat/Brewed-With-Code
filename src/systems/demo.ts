@@ -66,7 +66,7 @@ async function run() {
     const K = () => useKitchen.getState(); K().tip(); K().choose('vanilla'); mode('kitchen'); await wait(1.2)
     for (const p of ['flour', 'sugar'] as const) { K().startPour(p); await until(() => K().poured[p] >= target('vanilla', p), 6); K().stopPour(); await wait(1) }
     for (const p of ['eggs', 'eggs', 'eggs', 'butter', 'butter', 'butter'] as const) { useKitchen.setState({ pour: null }); K().add(p); await wait(0.95) }
-    say(5, 'Whisk it smooth: that’s batter for three layers', ''); K().setStirring(true); await wait(3); K().setStirring(false)
+    say(5, 'Whisk it smooth, then pour it into its tub', 'that’s batter for three layers'); K().setStirring(true); await wait(3); K().setStirring(false); K().pourOut(); await wait(2)
     // 6 · the cake bench
     say(6, 'Then bake and decorate it at the cake bench', 'press the picture buttons under each machine, in order')
     mode('cake'); useCake.getState().reset(); useKitchen.setState({ batter: { vanilla: 6, chocolate: 6, strawberry: 6 } })

@@ -5,8 +5,9 @@ import { C } from '../data/palette'
 import { mat } from './mats'
 import { RBox } from './Soft'
 import { Model } from './Models'
+import { KitchenDressing } from './KitchenDressing'
 import { useGame } from '../systems/store'
-import { useKitchen, PARTS, needs, POUR_MS, type Part, type Flavour } from '../systems/kitchen'
+import { useKitchen, PARTS, needs, POUR_MS, POUR_OUT_MS, type Part, type Flavour } from '../systems/kitchen'
 import { SPONGE_COL } from '../systems/cake'
 
 // The prep kitchen (21 Nov): tucked between the coffee counter and the fridge, behind pink curtains.
@@ -132,7 +133,7 @@ function Eggs({ home }: { home: [number, number, number] }) {
     <>
       <group position={home} name="kitchen:eggs" onClick={click(() => useKitchen.getState().add('eggs'))} onPointerOver={hover(true)} onPointerOut={hover(false)}>
         <RBox size={[0.46, 0.08, 0.32]} pos={[0, 0.04, 0]} color="#d9c3a5" r={0.03} shadow={false} />
-        {[[-0.14, -0.08], [0, -0.08], [0.14, -0.08], [-0.14, 0.08], [0, 0.08], [0.14, 0.08]].map(([dx, dz], i) => <Model key={i} name="fk:egg" pos={[dx, 0.06, dz]} scale={0.9} />)}
+        {[[-0.14, -0.08], [0, -0.08], [0.14, -0.08], [-0.14, 0.08], [0, 0.08], [0.14, 0.08]].map(([dx, dz], i) => <Model key={i} name="tt:bakery/egg_A" pos={[dx, 0.06, dz]} fit={0.15} />)}
         <mesh position={[0, 0.15, 0]} visible={false}><boxGeometry args={[0.5, 0.3, 0.4]} /></mesh>
       </group>
       <group ref={egg} visible={false}><mesh scale={[1, 1.3, 1]} material={shell}><sphereGeometry args={[0.06, 14, 10]} /></mesh></group>
@@ -215,7 +216,7 @@ function Extra({ home }: { home: [number, number, number] }) {
     <>
       {/* the cocoa tin pours like the others (only when the bowl is chocolate) */}
       <Pourer part="extra" name="kitchen:extra" home={[home[0] - 0.1, home[1], home[2]]} h={0.13} tip={2.2} kind="cocoa" size={[0.3, 0.3, 0.35]} when={() => !isStraw()}>
-        <Model name="fk:can-small" scale={0.8} />
+        <Model name="tt:bakery/tin_A_brown" fit={0.17} />
       </Pourer>
       <group position={[home[0] + 0.15, home[1], home[2]]} name="kitchen:berries" onClick={click(() => useKitchen.getState().add('extra'))} onPointerOver={hover(true)} onPointerOut={hover(false)}>
         {[[-0.03, 0.02], [0.05, -0.05], [-0.01, -0.1]].map(([dx, dz], i) => <Model key={i} name="fk:strawberry" pos={[dx, 0, dz]} scale={0.8} />)}
@@ -230,37 +231,74 @@ function Extra({ home }: { home: [number, number, number] }) {
 }
 
 const MIX = new THREE.Color(), PALE = new THREE.Color('#efe2c8'), TO = new THREE.Color()
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _UP = new THREE.Vector3(0, 1, 0)
+const TILT_SIGN = 1 // which way the bowl tips (towards -x = the tubs)
+// what's visibly in the bowl: [part, colour, x, z, radius, cube?] (the extra is recoloured per flavour each frame)
+const FLECKS: [Part, string, number, number, number, boolean][] = [
+  ['flour', '#ffffff', 0.12, 0.05, 0.04, false], ['flour', '#fbf6ef', -0.04, 0.13, 0.035, false],
+  ['sugar', '#fdfbf7', 0.02, -0.12, 0.028, true], ['sugar', '#f6f0e6', -0.15, 0.02, 0.025, true],
+  ['eggs', '#f7b733', -0.1, 0.08, 0.05, false], ['eggs', '#f5a623', 0.1, -0.06, 0.045, false],
+  ['butter', '#f7dd77', -0.13, -0.08, 0.035, true], ['butter', '#f9e48f', 0.15, -0.02, 0.03, true],
+  ['extra', '#6b3f2a', 0.04, 0.02, 0.035, false], ['extra', '#e0304a', -0.02, -0.03, 0.04, false],
+]
 function Bowl() {
+  const carry = useRef<THREE.Group>(null), stream = useRef<THREE.Mesh>(null)
   const fill = useRef<THREE.Mesh>(null), flecks = useRef<THREE.Group>(null), whisk = useRef<THREE.Group>(null), swirl = useRef<THREE.Mesh>(null)
   const fillMat = useMemo(() => mat('#efe2c8').clone(), [])
   useFrame((_, dt) => {
     const k = useKitchen.getState(); k.stirBy(Math.min(dt, 0.1)); k.holdTick(Math.min(dt, 0.1))
     const b = k.bowl, f = b.flavour
     const total = f ? PARTS.reduce((a, p) => a + needs(f, p), 0) : 1, got = PARTS.reduce((a, p) => a + b.added[p], 0)
-    const lvl = f ? got / total : 0, y = 0.07 + lvl * 0.17
+    // 21 Nov: pouring out: the bowl lifts, glides to its tub, tilts and pours, then comes home (empty when it lands)
+    let drain = 0
+    if (carry.current) {
+      const o = k.out, home = BOWL
+      if (o) { const p = Math.min(1, (performance.now() - o.t) / POUR_OUT_MS), go = ease(seg(p, 0, 0.3)), back = ease(seg(p, 0.82, 1)), tilt = ease(seg(p, 0.3, 0.5)) * (1 - back)
+        const tx = 5.45, ty = 1.42, tz = TUB_Z[o.f], m = go * (1 - back) // stay at counter depth: slide to the left end, tilt, pour across to the tub
+        carry.current.position.set(home[0] + (tx - home[0]) * m, home[1] + (ty - home[1]) * m + Math.sin(go * Math.PI) * 0.12 * (1 - back), home[2])
+        carry.current.rotation.set(0, 0, TILT_SIGN * tilt * 1.0); drain = seg(p, 0.38, 0.78)
+        if (stream.current) { const on = p > 0.4 && p < 0.8; stream.current.visible = on
+          if (on) { // a slanted stream from the low rim to the top of the tub (it crosses from the counter to the side shelf)
+            _a.set(carry.current.position.x - 0.36, carry.current.position.y - 0.02, home[2] + 0.1); _b.set(KX0 + 0.3, 1.18, tz)
+            _d.subVectors(_b, _a); const len = _d.length(); stream.current.position.copy(_a).addScaledVector(_d, 0.5)
+            stream.current.quaternion.setFromUnitVectors(_UP, _d.normalize()); stream.current.scale.set(1 - seg(p, 0.7, 0.8) * 0.7, len, 1 - seg(p, 0.7, 0.8) * 0.7) } } }
+      else { carry.current.position.set(home[0], home[1], home[2]); carry.current.rotation.set(0, 0, 0); if (stream.current) stream.current.visible = false }
+    }
+    const lvl = f ? (got / total) * (1 - drain) : 0, y = 0.07 + lvl * 0.17
     if (fill.current) { fill.current.visible = lvl > 0; fill.current.position.y = y; fill.current.scale.setScalar(0.62 + lvl * 0.33) }
     TO.set(f ? SPONGE_COL[f] : '#efe2c8'); MIX.copy(PALE).lerp(TO, b.stir); fillMat.color.copy(MIX)
+    if (flecks.current) flecks.current.children.forEach((m, i) => { const [part] = FLECKS[i], extra = part === 'extra'
+      // cocoa = the brown fleck, strawberries = the red one: show only the one this flavour uses
+      m.visible = b.added[part] > 0 && (!extra || (f === 'chocolate' ? i === 8 : i === 9)) })
     if (flecks.current) { flecks.current.visible = lvl > 0 && b.stir < 0.95; flecks.current.position.y = y + 0.01; flecks.current.rotation.y += k.stirring ? dt * 9 : 0; flecks.current.scale.setScalar(1 - b.stir * 0.8) }
     if (swirl.current) { swirl.current.visible = k.stirring; swirl.current.position.y = y + 0.012; swirl.current.rotation.z += dt * 10 }
+    if (whisk.current) whisk.current.visible = !k.out
     if (whisk.current) { const t = performance.now() / 1000
       // stirring: stand it up in the bowl, head down, circling; at rest: lying on the counter beside the bowl
       if (k.stirring) { whisk.current.position.set(Math.cos(t * 12) * 0.08, 0.6, Math.sin(t * 12) * 0.08); whisk.current.rotation.set(Math.sin(t * 12) * 0.2, 0, Math.PI / 2 + Math.cos(t * 12) * 0.2) }
       else { whisk.current.position.set(0.12, 0.0, 0.36); whisk.current.rotation.set(0, 0.15, 0) } } // in front of the bowl, clear of the butter
   })
   const down = (e: ThreeEvent<PointerEvent>) => { if (!inKitchen()) return; e.stopPropagation(); useKitchen.getState().setStirring(true); const up = () => { useKitchen.getState().setStirring(false); window.removeEventListener('pointerup', up) }; window.addEventListener('pointerup', up) }
+  const pourOut = (e: ThreeEvent<MouseEvent>) => { if (!inKitchen() || useKitchen.getState().bowl.stir < 1) return; e.stopPropagation(); useKitchen.getState().pourOut() }
   return (
-    <group position={BOWL}>
-      <Model name="fk:bowl" scale={1.3} />
+    <>
+    {/* the batter stream from the tilted bowl down into its tub (world space) */}
+    <mesh ref={stream} visible={false} material={fillMat}><cylinderGeometry args={[0.03, 0.022, 1, 10]} /></mesh>
+    <group ref={carry} position={BOWL} name="kitchen:bowl" onClick={pourOut}>
+      <Model name="tt:bakery/mixing_bowl" scale={[1.37, 0.93, 1.37]} /> {/* the old bowl's exact width + height: the batter disc, swirl and flecks sit where they did */}
       <mesh ref={fill} material={fillMat} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.3, 28]} /></mesh>
       <mesh ref={swirl} rotation={[-Math.PI / 2, 0, 0]} material={mat('#ffffff', { opacity: 0.35 })}><ringGeometry args={[0.08, 0.13, 24, 1, 0, Math.PI * 1.3]} /></mesh>
-      <group ref={flecks}>{[['#ffffff', 0.12, 0.05], ['#f7dd77', -0.1, 0.08], ['#fbf3e6', 0.02, -0.12], ['#f7b733', -0.13, -0.06]].map(([c, x, z], i) =>
-        <mesh key={i} position={[x as number, 0, z as number]} material={mat(c as string)}><sphereGeometry args={[0.045, 8, 6]} /></mesh>)}</group>
+      {/* 21 Nov: each fleck is a real ingredient and only shows once that ingredient is in (yolks only after an egg is
+          cracked, not as soon as the flour goes in): flour specks, sugar crystals, yolks, butter cubes, cocoa / strawberry */}
+      <group ref={flecks}>{FLECKS.map(([part, c, x, z, r, cube], i) =>
+        <mesh key={i} name={`fleck:${part}`} position={[x, 0, z]} material={mat(c)}>{cube ? <boxGeometry args={[r * 1.6, r * 1.2, r * 1.6]} /> : <sphereGeometry args={[r, 8, 6]} />}</mesh>)}</group>
       {/* the whisk: press and hold it to stir (it rises into the bowl and circles) */}
       <group ref={whisk} name="kitchen:whisk" onPointerDown={down} onPointerOver={hover(true)} onPointerOut={hover(false)}>
-        <Model name="fk:whisk" scale={0.75} pos={[-0.27, 0, 0]} />
+        <Model name="tt:bakery/whisk" fit={0.54} rot={[0, 0, Math.PI / 2]} pos={[0, 0.1, 0]} /> {/* laid along x like the old one (wires at -x), so the stir motion is unchanged */}
         <mesh position={[0, 0.15, 0]} visible={false}><boxGeometry args={[0.45, 0.45, 0.35]} /></mesh>
       </group>
     </group>
+    </>
   )
 }
 
@@ -272,7 +310,8 @@ function BatterShelf() {
     <group position={[KX0 + 0.3, 0, -8.45]}>
       <RBox size={[0.45, 0.95, 1.2]} pos={[0, 0.475, 0]} color={C.lilac} r={0.05} />
       {(['vanilla', 'chocolate', 'strawberry'] as Flavour[]).map((f, i) => (
-        <group key={f} position={[0, 0.95, -0.38 + i * 0.38]} scale={0.8} name={`kitchen:batter-${f}`}>
+        <group key={f} position={[0, 0.95, -0.38 + i * 0.38]} scale={0.8} name={`kitchen:batter-${f}`}
+          onClick={click(() => useKitchen.getState().pourOut())} onPointerOver={hover(true)} onPointerOut={hover(false)}>
           <mesh position={[0, 0.14, 0]} material={mat(C.white, { opacity: 0.6 })}><cylinderGeometry args={[0.17, 0.15, 0.28, 18, 1, true]} /></mesh>
           <mesh ref={(m) => { tubs.current[f] = m }} material={mat(SPONGE_COL[f])}><cylinderGeometry args={[0.16, 0.14, 0.26, 18]} /></mesh>
         </group>))}
@@ -297,13 +336,15 @@ function SideCurtain() {
   return <group ref={g}><Curtain from={[KX0 - 0.1, KZ_BACK]} to={[KX0 - 0.1, KZ_FRONT]} color="#cdb8e6" rotY={Math.PI / 2} /></group>
 }
 
+// the three batter tubs on the side shelf (BatterShelf): x = KX0 + 0.3, their z by flavour
+const TUB_Z: Record<Flavour, number> = { vanilla: -8.83, chocolate: -8.45, strawberry: -8.07 }
 const NEXT_AT: Record<string, [number, number]> = { flour: [5.0, 0.95], sugar: [5.5, 0.75], eggs: [6.0, 0.45], butter: [7.3, 0.4], whisk: [6.6, 0.7] }
 function NextArrow() {
   const g = useRef<THREE.Group>(null)
   useFrame(() => { const o = g.current; if (!o) return; const k = useKitchen.getState(), n = k.next()
-    const f = k.bowl.flavour, at = n.at === 'extra' ? (f === 'chocolate' ? [7.7, 0.45] : [7.95, 0.45]) : NEXT_AT[n.at]
-    o.visible = inKitchen() && !!at && !k.hold && !k.stirring
-    if (at) o.position.set(at[0], TOP + at[1] + 0.12 + Math.abs(Math.sin(performance.now() / 260)) * 0.1, CZ - 0.05) })
+    const f = k.bowl.flavour, at = n.at === 'extra' ? (f === 'chocolate' ? [7.7, 0.45] : [7.95, 0.45]) : n.at === 'tub' ? [KX0 + 0.3, 0.18] : NEXT_AT[n.at]
+    o.visible = inKitchen() && !!at && !k.hold && !k.stirring && !k.out
+    if (at) o.position.set(at[0], TOP + at[1] + 0.12 + Math.abs(Math.sin(performance.now() / 260)) * 0.1, n.at === 'tub' && f ? TUB_Z[f] : CZ - 0.05) })
   return <group ref={g}><mesh rotation={[Math.PI, 0, 0]} material={mat('#ff7fb6', { emissive: '#ff4f9a' })}><coneGeometry args={[0.09, 0.18, 4]} /></mesh></group>
 }
 export function KitchenRoom() {
@@ -315,10 +356,10 @@ export function KitchenRoom() {
       <RBox size={[KX1 - KX0 - 0.2, 0.06, 1.0]} pos={[(KX0 + KX1) / 2 + 0.05, TOP + 0.01, CZ]} color={C.counterTop} r={0.03} />
       {[5.2, 6.2, 7.2, 8.1].map((x) => <RBox key={x} size={[0.8, 0.7, 0.03]} pos={[x, 0.45, CZ + 0.46]} color={C.lilac} r={0.04} shadow={false} />)}
       {[5.2, 6.2, 7.2, 8.1].map((x) => <mesh key={`k${x}`} position={[x, 0.62, CZ + 0.49]} material={mat(C.butter)}><sphereGeometry args={[0.035, 10, 8]} /></mesh>)}
-      {Array.from({ length: 20 }, (_, i) => <mesh key={`t${i}`} position={[4.75 + (i % 10) * 0.4, TOP + 0.3 + Math.floor(i / 10) * 0.32, -9.93]} material={mat(i % 3 ? '#fff6ee' : '#ffe1ec')}><planeGeometry args={[0.37, 0.29]} /></mesh>)}
+      <KitchenDressing /> {/* the room around the stations: tiles, wood top, shelves, utensil rail, window, lamp (21 Nov) */}
       {/* the ingredients: tap / click one and it does its job (pour, sift, crack, cut, chop) into the bowl */}
       <Pourer part="flour" name="kitchen:flour" home={[5.0, TOP, z]} h={0.5} tip={2.1} kind="flour" sift size={[0.4, 0.6, 0.45]}>
-        <Model name="fk:bag" scale={0.62} />
+        <Model name="tt:bakery/flour_sack_open" fit={0.37} />
       </Pourer>
       <Pourer part="sugar" name="kitchen:sugar" home={[5.5, TOP, z]} h={0.4} tip={1.9} kind="sugar" size={[0.35, 0.45, 0.35]}
         lid={<mesh position={[0, 0.42, 0]} material={mat(C.counter)}><cylinderGeometry args={[0.16, 0.16, 0.05, 18]} /></mesh>}>
@@ -332,18 +373,19 @@ export function KitchenRoom() {
       <Extra home={[7.8, TOP, z]} />
       {/* the tools: board, rolling pin, knife block, spoon, a pot */}
       <Model name="fk:cutting-board" pos={[8.35, TOP + 0.02, CZ + 0.1]} rot={[0, Math.PI / 2, 0]} scale={0.7} />
-      <Model name="fk:rollingPin" pos={[8.35, TOP + 0.1, CZ + 0.1]} scale={0.5} />
-      <Model name="fk:knife-block" pos={[8.4, TOP + 0.18, -9.78]} scale={0.6} />
+      <Model name="tt:bakery/dough_roller" pos={[8.35, TOP + 0.05, CZ + 0.1]} fit={0.1} />
+      <Model name="fk:knife-block" pos={[8.58, TOP + 0.18, -9.72]} rot={[0, -0.5, 0]} scale={0.55} />
       <Model name="fk:cooking-spoon" pos={[6.0, TOP + 0.02, CZ + 0.32]} rot={[0, 0.4, 0]} scale={0.6} />
       {/* a wall shelf: bread, pastries, jars */}
       <RBox size={[2.6, 0.06, 0.34]} pos={[6.6, 2.15, -9.78]} color={C.wood} r={0.02} shadow={false} />
-      <Model name="fk:loaf" pos={[5.6, 2.18, -9.78]} scale={0.55} />
-      <Model name="fk:croissant" pos={[6.15, 2.18, -9.78]} scale={0.6} />
-      <Model name="fk:muffin" pos={[6.6, 2.18, -9.78]} scale={0.6} />
-      <Model name="fk:cupcake" pos={[7.0, 2.18, -9.78]} scale={0.6} />
-      <Model name="fk:honey" pos={[7.45, 2.18, -9.78]} scale={0.55} />
-      <Model name="fk:peanut-butter" pos={[7.85, 2.18, -9.78]} scale={0.6} />
-      <Model name="fk:pot" pos={[8.35, 0.02, -7.4]} scale={0.7} />
+      <Model name="tt:goods/bread" pos={[5.6, 2.18, -9.78]} rot={[0, Math.PI / 2, 0]} fit={0.24} />
+      <Model name="tt:goods/croissant" pos={[6.15, 2.18, -9.78]} fit={0.13} />
+      <Model name="tt:goods/muffin" pos={[6.6, 2.18, -9.78]} fit={0.16} />
+      <Model name="tt:goods/cupcake" pos={[7.0, 2.18, -9.78]} fit={0.24} />
+      <Model name="tt:bakery/cookie_jar" pos={[7.45, 2.18, -9.78]} fit={0.22} />
+      <Model name="tt:bakery/milk" pos={[7.85, 2.18, -9.78]} fit={0.2} />
+      <Model name="tt:bakery/flour_sack_closed" pos={[8.35, 0.02, -7.4]} rot={[0, -0.5, 0]} fit={0.45} />
+      <Model name="tt:bakery/stand_mixer" pos={[8.1, TOP, -9.74]} rot={[0, -0.45, 0]} fit={0.4} /> {/* Tiny Treats stand mixer: back right of the counter, clear of the flour sack (21 Nov) */}
       <BatterShelf />
       {/* curtains: a rod across the front with a doorway, and down the side facing the bar */}
       <mesh position={[(KX0 + KX1) / 2, 3.18, KZ_FRONT]} rotation={[0, 0, Math.PI / 2]} material={mat(C.plum)}><cylinderGeometry args={[0.035, 0.035, KX1 - KX0 + 0.2, 8]} /></mesh>
@@ -353,7 +395,7 @@ export function KitchenRoom() {
       <SideCurtain />
       {KITCHEN_DOOR.map((x) => <mesh key={x} position={[x, 1.6, KZ_FRONT + 0.05]} material={mat(C.purple)}><torusGeometry args={[0.09, 0.03, 8, 16]} /></mesh>)}
       {/* a warm lamp over the counter */}
-      <pointLight position={[6.6, 3.0, -8.6]} intensity={2.2} distance={5.5} color="#ffe2c4" />
+      <pointLight position={[6.6, 2.55, -9.1]} intensity={2.2} distance={5.5} color="#ffe2c4" /> {/* under the pendant shade */}
     </group>
   )
 }

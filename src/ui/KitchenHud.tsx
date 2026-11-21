@@ -35,6 +35,9 @@ export function KitchenHud() {
         })}
           <div className={`kh-row stir ${k.bowl.stir >= 1 ? 'done' : ''}`} title="stir"><Whisk size={TOUCH ? 22 : 20} />{!TOUCH && <span className="kh-n">stir</span>}
             <span className="kh-bar"><b style={{ width: `${Math.round(k.bowl.stir * 100)}%` }} /></span></div>
+          {/* 21 Nov: the last step, pour the batter into its tub on the side shelf */}
+          <div className={`kh-row pourout ${k.out ? 'done' : ''}`} title="pour into the tub" role="button" onClick={() => useKitchen.getState().pourOut()} style={{ opacity: k.bowl.stir >= 1 || k.out ? 1 : 0.45, cursor: k.bowl.stir >= 1 ? 'pointer' : undefined }}><span style={{ fontSize: TOUCH ? 18 : 16, width: TOUCH ? 22 : 20, textAlign: 'center' }}>🥣</span>{!TOUCH && <span className="kh-n">pour into tub</span>}
+            <span className="kh-pips">{k.out ? '✓' : k.bowl.stir >= 1 ? 'tap it!' : ''}</span></div>
         </div>}
         {!TOUCH && <div className="kh-tip">{hint}</div>}
         <div className="kh-shelf" title="batter on the shelf for the cake bench (layers)">

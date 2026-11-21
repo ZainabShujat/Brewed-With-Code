@@ -34,13 +34,16 @@ type K = Saved & {
   ready: () => boolean; takeLayer: (f: Flavour) => boolean; tip: () => void
   hold: { part: Part; t: number } | null; poured: Record<Part, number>
   startPour: (p: Part) => void; holdTick: (dt: number) => void; stopPour: () => void
-  next: () => { at: Part | 'whisk' | 'flavour'; text: string }
+  next: () => { at: Part | 'whisk' | 'flavour' | 'tub'; text: string }
+  /** 21 Nov: the last step: pour the smooth batter from the bowl into its tub on the side shelf */
+  out: { t: number; f: Flavour } | null; pourOut: () => void
 }
 const persist = (s: Saved) => { try { localStorage.setItem(KEY, JSON.stringify({ bowl: s.bowl, batter: s.batter })) } catch { /* private mode */ } }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
 export const POUR_MS = 900 // how long one scoop's pour animation takes
 const say = (text: string, good = false) => ({ msg: { text, t: performance.now(), good } })
 export const STIR_SECONDS = 2.5
+export const POUR_OUT_MS = 1500 // lift the bowl to the tub, tilt, pour, bring it back
 
 export const useKitchen = create<K>((set, get) => ({
   ...(typeof localStorage === 'undefined' ? { bowl: EMPTY_BOWL(), batter: { vanilla: 0, chocolate: 0, strawberry: 0 } } : load()),
@@ -59,16 +62,24 @@ export const useKitchen = create<K>((set, get) => ({
     if (!usePantry.getState().useAll([sc])) return set(say(`out of ${sc[0]}: buy more in town`))
     const bowl = { ...b, added: { ...b.added, [p]: b.added[p] + 1 } }; set({ bowl, pour: { part: p, t: now() } }); persist({ ...get(), bowl }); play('tap') },
   ready: () => { const b = get().bowl; return !!b.flavour && PARTS.every((p) => b.added[p] >= needs(b.flavour!, p)) },
-  setStirring: (on) => { if (on && !get().ready()) { set({ stirring: false, ...say(get().bowl.flavour ? 'add everything before you stir' : 'pick a flavour first') }); return } set(on ? { stirring: true, msg: null } : { stirring: false }) },
+  setStirring: (on) => { if (on && get().bowl.stir >= 1) { set({ stirring: false, ...say('it’s smooth! pour it into the batter tub') }); return }
+    if (on && !get().ready()) { set({ stirring: false, ...say(get().bowl.flavour ? 'add everything before you stir' : 'pick a flavour first') }); return } set(on ? { stirring: true, msg: null } : { stirring: false }) },
   stirBy: (dt) => { const s = get(); if (!s.stirring || !s.ready()) return
     const stir = Math.min(1, s.bowl.stir + dt / STIR_SECONDS)
     if (stir < 1) { set({ bowl: { ...s.bowl, stir } }); return }
-    const f = s.bowl.flavour!, batter = { ...s.batter, [f]: s.batter[f] + LAYERS_PER_BOWL }, bowl = EMPTY_BOWL()
-    set({ bowl, batter, stirring: false, poured: { flour: 0, sugar: 0, eggs: 0, butter: 0, extra: 0 }, ...say(`${f} batter ready: 3 layers on the shelf for the cake bench 🎂`, true) }); persist({ bowl, batter }); play('bell') },
+    const bowl = { ...s.bowl, stir: 1 }
+    set({ bowl, stirring: false, ...say('Smooth! Now pour it into the batter tub', true) }); persist({ ...s, bowl }); play('bell') },
+  out: null,
+  pourOut: () => { const s = get(); if (s.out) return
+    if (!s.ready() || s.bowl.stir < 1) { set(say(s.bowl.flavour ? 'whisk it smooth first' : 'make a batter first')); return }
+    const f = s.bowl.flavour!; set({ out: { t: now(), f }, msg: null }); play('tap')
+    setTimeout(() => { const g = get(); if (!g.out) return
+      const batter = { ...g.batter, [f]: g.batter[f] + LAYERS_PER_BOWL }, bowl = EMPTY_BOWL()
+      set({ bowl, batter, out: null, poured: { flour: 0, sugar: 0, eggs: 0, butter: 0, extra: 0 }, ...say(`${f} batter ready: 3 layers on the shelf for the cake bench 🎂`, true) }); persist({ bowl, batter }); play('bell') }, POUR_OUT_MS) },
   /** the cake bench pours one layer's worth */
   takeLayer: (f) => { const s = get(); if (s.batter[f] < 1) return false
     const batter = { ...s.batter, [f]: s.batter[f] - 1 }; set({ batter }); persist({ ...s, batter }); return true },
-  tip: () => { const bowl = EMPTY_BOWL(); set({ bowl, stirring: false, hold: null, poured: { flour: 0, sugar: 0, eggs: 0, butter: 0, extra: 0 }, ...say('bowl tipped out') }); persist({ ...get(), bowl }) },
+  tip: () => { const bowl = EMPTY_BOWL(); set({ bowl, stirring: false, hold: null, out: null, poured: { flour: 0, sugar: 0, eggs: 0, butter: 0, extra: 0 }, ...say('bowl tipped out') }); persist({ ...get(), bowl }) },
 
   // ── HOLD TO POUR (21 Nov, "the kitchen is too vague"): flour, sugar and cocoa pour while you hold them, onto a
   //    kitchen scale. Let go near the target weight. Short? hold again to top up. Eggs, butter, strawberries stay taps.
@@ -98,6 +109,7 @@ export const useKitchen = create<K>((set, get) => ({
     for (const p of PARTS) { const need = needs(b.flavour, p); if (b.added[p] < need) {
       const l = partLabel(b.flavour, p)
       return { at: p, text: pours(b.flavour, p) ? `Hold the ${l} · pour ${target(b.flavour, p)} g` : `Tap the ${l} · ${p === 'eggs' ? 'crack' : p === 'butter' ? 'cut' : 'chop'} ${need - b.added[p]} more` } } }
+    if (b.stir >= 1) return { at: 'tub' as const, text: `Tap the ${b.flavour} tub · pour the batter in` }
     return { at: 'whisk' as const, text: b.stir > 0 ? 'Keep whisking until it’s smooth' : 'Hold the whisk · stir until smooth' } },
 }))
 /** which parts are poured by weight (held) rather than tapped */

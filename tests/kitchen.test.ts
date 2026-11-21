@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { useKitchen, LAYERS_PER_BOWL, STIR_SECONDS } from '../src/systems/kitchen'
+import { useKitchen, LAYERS_PER_BOWL, STIR_SECONDS, POUR_OUT_MS } from '../src/systems/kitchen'
 import { usePantry } from '../src/systems/pantry'
 import { useCake } from '../src/systems/cake'
 import { USE } from '../src/data/ingredients'
@@ -15,13 +15,18 @@ const fresh = () => {
 const add = (p: 'flour' | 'sugar' | 'eggs' | 'butter' | 'extra') => { useKitchen.setState({ pour: null }); K().add(p) }
 const fill = (parts: ('flour' | 'sugar' | 'eggs' | 'butter' | 'extra')[]) => { for (const p of parts) for (let i = 0; i < 3; i++) add(p) }
 const stir = (s: number) => { K().setStirring(true); for (let t = 0; t < s; t += 0.1) K().stirBy(0.1); K().setStirring(false) }
+// 21 Nov: the smooth batter waits in the bowl until it's poured into its tub
+const pourOut = async () => { K().pourOut(); await new Promise((r) => setTimeout(r, POUR_OUT_MS + 30)) }
 
-test('a vanilla bowl: 3 scoops each of flour, sugar, eggs, butter, stirred → 3 layers of batter', () => {
+test('a vanilla bowl: 3 scoops each of flour, sugar, eggs, butter, stirred, poured into its tub → 3 layers of batter', async () => {
   fresh(); const st = { ...usePantry.getState().stock }
   K().choose('vanilla'); fill(['flour', 'sugar', 'eggs', 'butter']); assert.ok(K().ready())
   assert.equal(usePantry.getState().stock.flour, st.flour - USE.layer.flour * 3); assert.equal(usePantry.getState().stock.eggs, st.eggs - 3)
   stir(STIR_SECONDS + 0.2)
-  assert.equal(K().batter.vanilla, LAYERS_PER_BOWL); assert.equal(K().bowl.flavour, null, 'bowl emptied onto the shelf')
+  assert.equal(K().batter.vanilla, 0, 'smooth batter waits in the bowl'); assert.equal(K().next().at, 'tub'); assert.equal(K().bowl.stir, 1)
+  K().setStirring(true); assert.equal(K().stirring, false, 'no more whisking once smooth')
+  await pourOut()
+  assert.equal(K().batter.vanilla, LAYERS_PER_BOWL); assert.equal(K().bowl.flavour, null, 'bowl emptied into the tub')
 })
 test('chocolate needs cocoa; vanilla refuses the extra', () => {
   fresh(); K().choose('chocolate'); fill(['flour', 'sugar', 'eggs', 'butter']); assert.equal(K().ready(), false)
@@ -36,16 +41,16 @@ test('a half-made bowl survives leaving (state is kept); switching flavour mid-b
   fresh(); K().choose('strawberry'); add('flour'); add('sugar'); K().choose('vanilla')
   assert.equal(K().bowl.flavour, 'strawberry'); assert.equal(K().bowl.added.flour, 1); assert.match(K().msg!.text, /already strawberry/)
 })
-test('half-stirred bowls keep their progress', () => {
+test('half-stirred bowls keep their progress', async () => {
   fresh(); K().choose('vanilla'); fill(['flour', 'sugar', 'eggs', 'butter']); stir(1)
-  assert.ok(K().bowl.stir > 0.3 && K().bowl.stir < 1); stir(STIR_SECONDS); assert.equal(K().batter.vanilla, 3)
+  assert.ok(K().bowl.stir > 0.3 && K().bowl.stir < 1); stir(STIR_SECONDS); await pourOut(); assert.equal(K().batter.vanilla, 3)
 })
 test('out of eggs: the scoop is refused and nothing else is used', () => {
   fresh(); usePantry.setState({ stock: { ...usePantry.getState().stock, eggs: 0 } }); K().choose('vanilla'); add('eggs')
   assert.equal(K().bowl.added.eggs, 0); assert.match(K().msg!.text, /out of eggs/)
 })
-test('the cake bench pours the kitchen’s batter: one bowl = a 3-tier cake', () => {
-  fresh(); K().choose('vanilla'); fill(['flour', 'sugar', 'eggs', 'butter']); stir(STIR_SECONDS + 0.2)
+test('the cake bench pours the kitchen’s batter: one bowl = a 3-tier cake', async () => {
+  fresh(); K().choose('vanilla'); fill(['flour', 'sugar', 'eggs', 'butter']); stir(STIR_SECONDS + 0.2); await pourOut()
   const C = () => useCake.getState(); C().reset(); C().setTin('round')
   for (let i = 0; i < 3; i++) { C().addLayer('vanilla'); if (i < 2) C().addFilling('cream') }
   assert.equal(C().cake.layers.length, 3); assert.equal(K().batter.vanilla, 0)
@@ -81,4 +86,9 @@ test('the next step reads like an instruction, in order', () => {
   holdFor('flour', POUR_SECONDS); assert.match(K().next().text, /Hold the sugar/)
   holdFor('sugar', POUR_SECONDS); assert.match(K().next().text, /Tap the eggs · crack 3 more/)
   fill(['eggs', 'butter']); assert.match(K().next().text, /whisk/)
+})
+
+test('pouring out before the batter is smooth does nothing', () => {
+  fresh(); K().choose('vanilla'); fill(['flour', 'sugar', 'eggs', 'butter']); K().pourOut()
+  assert.equal(K().out, null); assert.match(K().msg!.text, /whisk it smooth/)
 })

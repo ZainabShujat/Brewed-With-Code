@@ -14,6 +14,7 @@ if (typeof document !== 'undefined') document.documentElement.classList.toggle('
 import { anim, stepTweens, frozen } from './anim'
 import { WORLD } from '../world/layout'
 import { machine } from '../world/CakeMachine'
+import { useKitchen } from './kitchen'
 
 // Fixed shots per mode. Walk mode follows the barista instead.
 const SHOTS: Record<Exclude<CamMode, 'walk' | 'fp' | 'vlog'>, { pos: THREE.Vector3; look: THREE.Vector3 }> = {
@@ -25,7 +26,7 @@ const SHOTS: Record<Exclude<CamMode, 'walk' | 'fp' | 'vlog'>, { pos: THREE.Vecto
   cake: { pos: new THREE.Vector3(-6.95, 3.15, -3.0), look: new THREE.Vector3(-6.95, 1.45, -9.1) }, // the whole cake machine: canopy, dispensers, belt // stepped back: the whole bakery corner, calm and roomy // the bakery corner: cake, backsplash, shelf
   dollhouse: { pos: new THREE.Vector3(17.5, 19, 23.5), look: new THREE.Vector3(-0.3, 0.2, -0.6) },
   // the prep kitchen: standing at the counter, looking down at the bowl and jars
-  kitchen: { pos: new THREE.Vector3(5.95, 3.7, -6.95), look: new THREE.Vector3(6.15, 0.85, -9.35) },
+  kitchen: { pos: new THREE.Vector3(6.4, 2.1, -7.45), look: new THREE.Vector3(6.4, 1.2, -9.7) }, // 21 Nov: lower + closer, the wall fills the frame (was 5.95, 3.7: half the shot was floor)
   pov: { pos: new THREE.Vector3(0.1, 3.9, -14.3), look: new THREE.Vector3(0.1, 0.95, -6.7) } // looking down at the workspace: every tool readable,
 }
 
@@ -269,6 +270,24 @@ export function CameraRig() {
       wantPos.copy(SHOTS[mode].pos); wantLook.copy(SHOTS[mode].look)
     }
     if (mode === 'pov' || mode === 'cake') wantPos.sub(wantLook).multiplyScalar(0.9).add(wantLook)
+    if (mode === 'kitchen') {
+      // 21 Nov: the close kitchen camera frames every station (flour at x 4.6 … the board at 8.55) in the space RIGHT of
+      // the recipe panel, at any window shape: measure the panel, then pick the lens and slide the camera sideways so
+      // the stations fill the clear part of the screen (a wide desktop barely changes; a narrow window widens the lens)
+      const cam = camera as THREE.PerspectiveCamera, el = document.querySelector('.khud') as HTMLElement | null
+      const f = el && !el.classList.contains('rail') ? Math.min(0.5, (el.getBoundingClientRect().right + 14) / Math.max(1, innerWidth)) : 0
+      // the pour-out step (smooth batter → its tub on the side shelf): pan left so the tubs are on screen (they sit nearer the
+      // camera, at x 4.8 z -8.45, and fell off the left edge on phones)
+      const kk = useKitchen.getState(), tubs = !!kk.out || kk.bowl.stir >= 1
+      const SPAN0 = tubs ? 3.75 : 4.75, SPAN1 = tubs ? 7.4 : 8.1, depth = 2.05 // the working stations' x range (flour … strawberries), and their distance: close up, the board + knife block may crop
+      const V = (SPAN1 - SPAN0) / (1 - f), hTan = V / 2 / depth
+      const vfov = Math.max(40, Math.min(72, 2 * Math.atan(hTan / cam.aspect) * 180 / Math.PI))
+      setFov(cam, vfov)
+      const realV = 2 * depth * Math.tan(vfov * Math.PI / 360) * cam.aspect // what the lens actually shows (the 40 floor can show more)
+      const cx = SPAN0 + (SPAN1 - SPAN0) / 2 - (f * realV) / 2 // centre the stations in the clear part
+      wantPos.x = cx; wantLook.x = cx
+      if (tubs) { wantLook.y -= 0.38; wantPos.y -= 0.08 } // tip down a little: the tubs sit low on the side shelf
+    }
     if (mode === 'pov') {
       // the coffee bar is played like Papa's: ONE fixed view of the whole workspace, the camera never moves
       wantPos.set(BAR_VIEW.x, BAR_VIEW.eyeY, BAR_VIEW.eyeZ); wantLook.set(BAR_VIEW.x, BAR_VIEW.lookY, BAR_VIEW.lookZ) // framing the workstation, close
