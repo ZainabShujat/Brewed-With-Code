@@ -195,9 +195,10 @@ function Toppings({ y, kind, t0 }: { y: number; kind: string; t0: number }) {
     else { const tt = now() - t0 - i * 0.12, k = clamp01(tt / 0.35); c.visible = tt > 0; c.scale.setScalar(1)
       const base = (c.userData.y0 ??= c.position.y); c.position.y = base + (1 - bounce(k)) * 0.45 } // drop in with a little bounce
   }))
-  if (kind === 'sprinkles') return <group ref={g}>{S.map((s, i) => <mesh key={i} rotation={[Math.PI / 2, 0, s.rot]} material={mat(cols[i % cols.length], { rough: 0.3 })}><capsuleGeometry args={[0.009, 0.035, 2, 4]} /></mesh>)}</group>
+  // every hook BEFORE the sprinkles early return (21 Nov: sprinkles -> cherries in one render crashed with React #310)
   const n = kind === 'candles' ? 5 : 7
-  const RIMP = useMemo(() => outline(tin, kind === 'candles' ? 0.25 : R - 0.09, n), [tin, kind])
+  const RIMP = useMemo(() => outline(tin, kind === 'candles' ? 0.25 : R - 0.09, n), [tin, kind, n])
+  if (kind === 'sprinkles') return <group ref={g}>{S.map((s, i) => <mesh key={i} rotation={[Math.PI / 2, 0, s.rot]} material={mat(cols[i % cols.length], { rough: 0.3 })}><capsuleGeometry args={[0.009, 0.035, 2, 4]} /></mesh>)}</group>
   return (
     <group ref={g}>
       {RIMP.map((q, i) => { const p: [number, number, number] = [q.x, y + 0.12, q.z]
@@ -224,7 +225,7 @@ function TheCake() {
       {parts.map((p, i) => p.fill ? <Filling key={i} {...p} /> : <Sponge key={i} {...p} />)}
       {cake.frosting !== 'none' && <Frosting height={y} color={FROST_COL[cake.frosting]} t0={t.frost} />}
       {cake.piping !== 'none' && <Rosettes y={topY} color={PIPE_COL[cake.piping]} t0={t.pipe} />}
-      {cake.top !== 'none' && <Toppings y={topY} kind={cake.top} t0={t.top} />}
+      {cake.top !== 'none' && <Toppings key={cake.top} y={topY} kind={cake.top} t0={t.top} />}
     </group>
   )
 }
