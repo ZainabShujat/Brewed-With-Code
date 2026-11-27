@@ -20,6 +20,8 @@ export const props = {
   heart: { on: false, pos: new THREE.Vector3(), t0: 0 },
   flower: { on: false, pos: new THREE.Vector3(), face: 0 },
   gate: { on: false, pos: new THREE.Vector3(), face: 0, shut: 0 },
+  cart: { on: false, pos: new THREE.Vector3(), face: 0 }, // the journey trailer: the first tea stall
+  kiosk: { on: false, pos: new THREE.Vector3(), face: 0 }, // …and the mini café
 }
 const now = () => performance.now() / 1000
 
@@ -62,6 +64,7 @@ function ActorView({ name }: { name: string }) {
 }
 
 function Props() {
+  const cart = useRef<THREE.Group>(null), kiosk = useRef<THREE.Group>(null)
   const flower = useRef<THREE.Group>(null), gl = useRef<THREE.Group>(null), gr = useRef<THREE.Group>(null), gate = useRef<THREE.Group>(null), shut = useRef(0)
   const cup = useRef<THREE.Group>(null), note = useRef<THREE.Group>(null), bench = useRef<THREE.Group>(null), heart = useRef<THREE.Group>(null)
   useFrame(() => {
@@ -69,6 +72,7 @@ function Props() {
     if (cup.current) { cup.current.visible = props.cup.on; cup.current.position.copy(props.cup.pos) }
     if (note.current) { note.current.visible = props.note.on; note.current.position.copy(props.note.pos); note.current.position.y += props.note.rise; note.current.rotation.set(-0.15, props.note.face, Math.sin(t * 2) * 0.06) }
     if (bench.current) { bench.current.visible = props.bench.on; bench.current.position.copy(props.bench.pos); bench.current.rotation.y = props.bench.face }
+    for (const [r, pr] of [[cart, props.cart], [kiosk, props.kiosk]] as const) if (r.current) { r.current.visible = pr.on; r.current.position.copy(pr.pos); r.current.rotation.y = pr.face }
     if (flower.current) { flower.current.visible = props.flower.on; flower.current.position.copy(props.flower.pos); flower.current.rotation.z = Math.sin(t * 2) * 0.08 }
     if (gate.current) { gate.current.visible = props.gate.on; gate.current.position.copy(props.gate.pos); gate.current.rotation.y = props.gate.face
       shut.current += (props.gate.shut - shut.current) * 0.06; if (gl.current) gl.current.rotation.y = (1 - shut.current) * 1.45; if (gr.current) gr.current.rotation.y = -(1 - shut.current) * 1.45 }
@@ -95,6 +99,8 @@ function Props() {
         {[-1.15, 1.15].map((x) => <group key={x} position={[x, 0, 0]}><mesh position={[0, 0.24, 0]}><boxGeometry args={[0.07, 0.48, 0.42]} /><primitive object={iron} attach="material" /></mesh>
           <mesh position={[0, 0.72, -0.3]}><boxGeometry args={[0.07, 0.5, 0.07]} /><primitive object={iron} attach="material" /></mesh></group>)}
       </group>
+      <group ref={cart} visible={false}><TeaCart /></group>
+      <group ref={kiosk} visible={false}><Kiosk /></group>
       <group ref={flower} visible={false}>
         <mesh position={[0, 0.18, 0]}><cylinderGeometry args={[0.012, 0.012, 0.36, 6]} /><meshStandardMaterial color="#4f9a4a" /></mesh>
         {[0, 1, 2, 3, 4].map((i) => <mesh key={i} position={[Math.cos(i * 1.2566) * 0.07, 0.38, Math.sin(i * 1.2566) * 0.07]}><sphereGeometry args={[0.055, 10, 8]} /><meshStandardMaterial color="#ff8fb8" roughness={0.6} /></mesh>)}
@@ -117,4 +123,48 @@ export function Actors() {
   const [v, setV] = useState(0)
   useEffect(() => { const f = () => setV((n) => n + 1); listeners.add(f); return () => { listeners.delete(f) } }, [])
   return <>{Object.keys(actors).map((n) => <ActorView key={n + v} name={n} />)}<Props /></>
+}
+
+// ── journey-trailer set pieces (reel-only), in the game's chunky rounded style ──
+const M = (c: string, r = 0.7) => new THREE.MeshStandardMaterial({ color: c, roughness: r })
+const PINK = M('#f39bbb'), PINKD = M('#d9628f'), WOOD = M('#a8693f'), WOODD = M('#6e3f25'), CREAM = M('#fff4e4'), PLUM = M('#4a2a5e'), GOLD = M('#f2c34e', .4), MINT = M('#8fd6c0')
+function Stripes({ w, d, y, n = 6, a = PINK, b = CREAM, tilt = 0 }: { w: number; d: number; y: number; n?: number; a?: THREE.Material; b?: THREE.Material; tilt?: number }) {
+  return <group position={[0, y, 0]} rotation={[tilt, 0, 0]}>{Array.from({ length: n }, (_, i) => <mesh key={i} position={[-w / 2 + w / n * (i + .5), 0, 0]} castShadow><boxGeometry args={[w / n, .06, d]} /><primitive object={i % 2 ? b : a} attach="material" /></mesh>)}</group>
+}
+function TeaCart() {
+  return <group>
+    <mesh position={[0, .62, 0]} castShadow><boxGeometry args={[1.7, .7, .85]} /><primitive object={PINK} attach="material" /></mesh>
+    <mesh position={[0, .99, 0]} castShadow><boxGeometry args={[1.86, .07, 1.0]} /><primitive object={WOOD} attach="material" /></mesh>
+    <mesh position={[0, .62, .43]}><boxGeometry args={[1.4, .44, .02]} /><primitive object={CREAM} attach="material" /></mesh>
+    {[-.62, .62].map((x) => <group key={x} position={[x, .28, .46]} rotation={[0, 0, 0]}><mesh rotation={[Math.PI / 2, 0, 0]} castShadow><cylinderGeometry args={[.27, .27, .09, 22]} /><primitive object={WOODD} attach="material" /></mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, .05]}><cylinderGeometry args={[.08, .08, .04, 12]} /><primitive object={GOLD} attach="material" /></mesh></group>)}
+    {[[-.82, -.4], [.82, -.4], [-.82, .4], [.82, .4]].map(([x, z]) => <mesh key={`${x}${z}`} position={[x, 1.55, z]}><cylinderGeometry args={[.03, .03, 1.1, 8]} /><primitive object={PLUM} attach="material" /></mesh>)}
+    <Stripes w={2.05} d={1.15} y={2.12} n={7} tilt={.08} />
+    {/* a teapot and three cups on the counter */}
+    <group position={[-.35, 1.2, 0]}><mesh scale={[1, .8, 1]} castShadow><sphereGeometry args={[.2, 20, 14]} /><primitive object={MINT} attach="material" /></mesh>
+      <mesh position={[.2, .03, 0]} rotation={[0, 0, -.9]}><cylinderGeometry args={[.025, .045, .2, 8]} /><primitive object={MINT} attach="material" /></mesh>
+      <mesh position={[0, .17, 0]}><sphereGeometry args={[.05, 10, 8]} /><primitive object={GOLD} attach="material" /></mesh></group>
+    {[.15, .38, .61].map((x) => <mesh key={x} position={[x, 1.09, .12]} castShadow><cylinderGeometry args={[.07, .055, .13, 14]} /><primitive object={CREAM} attach="material" /></mesh>)}
+    {/* a chalk sign: TEA */}
+    <group position={[.95, .55, .2]} rotation={[0, -.5, .1]}><mesh><boxGeometry args={[.42, .55, .04]} /><primitive object={PLUM} attach="material" /></mesh>
+      <mesh position={[0, .05, .025]}><boxGeometry args={[.28, .08, .005]} /><primitive object={CREAM} attach="material" /></mesh><mesh position={[0, -.08, .025]}><boxGeometry args={[.2, .05, .005]} /><primitive object={PINK} attach="material" /></mesh></group>
+  </group>
+}
+function Kiosk() {
+  return <group>
+    <mesh position={[0, 1.15, -.2]} castShadow receiveShadow><boxGeometry args={[3.0, 2.3, 2.0]} /><primitive object={CREAM} attach="material" /></mesh>
+    <mesh position={[0, .45, .84]} castShadow><boxGeometry args={[3.04, .9, .12]} /><primitive object={PINK} attach="material" /></mesh>
+    <mesh position={[0, .92, .98]} castShadow><boxGeometry args={[2.7, .07, .4]} /><primitive object={WOOD} attach="material" /></mesh>
+    <mesh position={[0, 1.55, .81]}><boxGeometry args={[2.4, 1.0, .02]} /><meshStandardMaterial color="#ffe9b8" emissive="#ffcf7a" emissiveIntensity={.35} /></mesh>
+    <Stripes w={3.4} d={1.0} y={2.35} n={9} tilt={.35} />
+    <mesh position={[0, 2.62, -.2]} castShadow><boxGeometry args={[3.2, .14, 2.2]} /><primitive object={PINKD} attach="material" /></mesh>
+    <group position={[0, 3.05, .6]}><mesh><boxGeometry args={[1.7, .5, .08]} /><primitive object={PLUM} attach="material" /></mesh>
+      <mesh position={[0, 0, .045]}><boxGeometry args={[1.3, .16, .01]} /><primitive object={GOLD} attach="material" /></mesh></group>
+    {[[-2.4, 2.0], [2.5, 2.3]].map(([x, z]) => <group key={x} position={[x, 0, z]}>
+      <mesh position={[0, .72, 0]} castShadow><cylinderGeometry args={[.5, .5, .06, 22]} /><primitive object={CREAM} attach="material" /></mesh>
+      <mesh position={[0, .36, 0]}><cylinderGeometry args={[.05, .08, .72, 10]} /><primitive object={PLUM} attach="material" /></mesh>
+      {[-.75, .75].map((cx) => <group key={cx} position={[cx, 0, 0]}><mesh position={[0, .42, 0]} castShadow><cylinderGeometry args={[.22, .22, .06, 16]} /><primitive object={PINK} attach="material" /></mesh>
+        <mesh position={[0, .21, 0]}><cylinderGeometry args={[.03, .03, .42, 8]} /><primitive object={PLUM} attach="material" /></mesh></group>)}
+      <mesh position={[.1, .8, 0]}><cylinderGeometry args={[.06, .05, .11, 12]} /><primitive object={CREAM} attach="material" /></mesh></group>)}
+  </group>
 }
