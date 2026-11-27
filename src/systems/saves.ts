@@ -34,6 +34,7 @@ export const PROGRESS_KEYS = [
   'bwc.navtut.done',
   'bwc.menu', // today's menu + presets (S4/S5)
   'bwc.kitchen', // the half-made bowl + batter on the shelf
+  'bwc.learned', // which stations you've learned (progressive tutorials: systems/learned.ts)
   'bwc.session', // today, mid-day: open/closed, time left, today's tally (systems/session.ts)
 ] as const
 

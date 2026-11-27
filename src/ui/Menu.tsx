@@ -1,3 +1,5 @@
+import { useGuide } from '../systems/guide'
+import { useLearned } from '../systems/learned'
 import { useDemo } from '../systems/demo'
 import { useEffect, useState } from 'react'
 import { useGame, type CamMode } from '../systems/store'
@@ -144,6 +146,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
             <button className={!realTime ? 'on' : ''} onClick={() => useClock.getState().setReal(false)}>Game time (1 min = 1 hour)</button>
             <button className={realTime ? 'on' : ''} onClick={() => useClock.getState().setReal(true)}>Real time (your clock)</button>
           </label>
+          <label>Station tips <button onClick={() => { useLearned.getState().reset(); useGuide.setState({ on: true }) }}>Show station tips again</button></label>
           <button onClick={() => setScreen(mode === 'exterior' ? 'main' : 'paused')}>Back</button>
         </div>
       )}

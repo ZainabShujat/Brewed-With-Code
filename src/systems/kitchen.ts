@@ -1,3 +1,4 @@
+import { useLearned } from './learned'
 import { create } from 'zustand'
 import { usePantry } from './pantry'
 import { USE, type IngredientId } from '../data/ingredients'
@@ -75,7 +76,7 @@ export const useKitchen = create<K>((set, get) => ({
     const f = s.bowl.flavour!; set({ out: { t: now(), f }, msg: null }); play('tap')
     setTimeout(() => { const g = get(); if (!g.out) return
       const batter = { ...g.batter, [f]: g.batter[f] + LAYERS_PER_BOWL }, bowl = EMPTY_BOWL()
-      set({ bowl, batter, out: null, poured: { flour: 0, sugar: 0, eggs: 0, butter: 0, extra: 0 }, ...say(`${f} batter ready: 3 layers on the shelf for the cake bench 🎂`, true) }); persist({ bowl, batter }); play('bell') }, POUR_OUT_MS) },
+      set({ bowl, batter, out: null, poured: { flour: 0, sugar: 0, eggs: 0, butter: 0, extra: 0 }, ...say(`${f} batter ready: 3 layers on the shelf for the cake bench 🎂`, true) }); persist({ bowl, batter }); play('bell'); useLearned.getState().mark('kitchen') }, POUR_OUT_MS) },
   /** the cake bench pours one layer's worth */
   takeLayer: (f) => { const s = get(); if (s.batter[f] < 1) return false
     const batter = { ...s.batter, [f]: s.batter[f] - 1 }; set({ batter }); persist({ ...s, batter }); return true },

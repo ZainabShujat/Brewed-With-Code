@@ -1,3 +1,4 @@
+import { useLearned } from './learned'
 import { create } from 'zustand'
 import { useTutorial, tutorialOrder } from './tutorial'
 import { menuOrder } from './orders'
@@ -124,6 +125,7 @@ export const useShop = create<Shop>((set, get) => ({
     glass++; pending = 0
     cafe.serve() // dequeue: the front of the line leaves first
     useTutorial.getState().next() // Kozie's tutorial moves on to the next lesson
+    useLearned.getState().mark('bar')
     set({ cup: false, drink: { ...EMPTY }, ...fresh(), hint: '', coins: s.coins + coins, served: s.served + 1, orders, last: { ...r, coins, mood, t: now(), craft: cr, tip, stations: stationStars(s.drink, order.want, s.ml, s.grains, front.patience) } })
   },
   // ── made by hand ──

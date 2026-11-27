@@ -1,3 +1,4 @@
+import { useLearned } from './learned'
 import { create } from 'zustand'
 import { useDay } from './day'
 import { usePantry } from './pantry'
@@ -116,6 +117,7 @@ export const useCake = create<CakeState>((set, get) => ({
     if (!use([USE.cakeTop[tp]])) return
     set({ cake: { ...c, top: tp }, t: { ...get().t, top: now() } }) },
   box: () => { const s = get(); if (!s.cake.layers.length) return
+    useLearned.getState().mark('cake')
     const r0 = scoreCake(s.cake, s.order.want), r = { ...r0, pct: Math.max(0, r0.pct - s.peeks * 5) } // each peek at the order costs a little
     const coins = Math.round(12 * r.pct / 100) + (r.pct === 100 ? 4 : 0)
     useDay.getState().record('cakes'); useDay.getState().record('coins', coins); if (r.pct === 100) useDay.getState().record('perfect')

@@ -1,3 +1,4 @@
+import { useLearned } from '../systems/learned'
 import { TOUCH } from '../systems/CameraRig'
 import { useEffect, useState } from 'react'
 import { useCake, nextCakeStep, SPONGE_COL, FILL_COL, FROST_COL, PIPE_COL, type Cake } from '../systems/cake'
@@ -46,15 +47,16 @@ export function CakeHud() {
     window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key)
   }, [mode])
   if (mode !== 'cake') return null
+  const learned = useLearned.getState().done
   const fresh = k.last && performance.now() / 1000 - k.last.t < 3.5
   const why = k.why && performance.now() - k.why.t < 2600 ? k.why.text : ''
   const yay = k.yay && performance.now() - k.yay.t < 1600 ? k.yay.text : ''
   const g = nextCakeStep(k.cake, k.order.want), at = machine.idx, goal = IDX[g.at], showing = performance.now() < k.orderUntil
   // the ONE thing to do now
-  const tap = TOUCH ? 'Tap' : 'Click'
+  const tap = TOUCH ? 'Tap' : 'Click', learnedCake = learned.cake >= 1 // after your first cake, the help steps back
   const doNow = machine.busy ? 'Working…'
     : g.at === 'star' ? (at === goal ? `${tap} ▶ to box it and serve` : 'All done: roll it ▶ to the star to serve')
-    : `${STEP_NO[g.at]} · ${NAME[g.at]}: ${tap.toLowerCase()} ${CHOOSE[g.at]} on the buttons below it`
+    : learnedCake ? `${STEP_NO[g.at]} · ${NAME[g.at]}` : `${STEP_NO[g.at]} · ${NAME[g.at]}: ${tap.toLowerCase()} ${CHOOSE[g.at]} on the buttons below it`
   return (
     <>
       <div className="beltnav">

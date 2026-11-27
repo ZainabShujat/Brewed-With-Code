@@ -1,3 +1,4 @@
+import { useLearned } from '../systems/learned'
 import { useEffect, useState } from 'react'
 import { useGame } from '../systems/store'
 import { useKitchen, PARTS, needs, scoop, target, partLabel, type Flavour, type Part } from '../systems/kitchen'
@@ -39,7 +40,7 @@ export function KitchenHud() {
           <div className={`kh-row pourout ${k.out ? 'done' : ''}`} title="pour into the tub" role="button" onClick={() => useKitchen.getState().pourOut()} style={{ opacity: k.bowl.stir >= 1 || k.out ? 1 : 0.45, cursor: k.bowl.stir >= 1 ? 'pointer' : undefined }}><span style={{ fontSize: TOUCH ? 18 : 16, width: TOUCH ? 22 : 20, textAlign: 'center' }}>🥣</span>{!TOUCH && <span className="kh-n">pour into tub</span>}
             <span className="kh-pips">{k.out ? '✓' : k.bowl.stir >= 1 ? 'tap it!' : ''}</span></div>
         </div>}
-        {!TOUCH && <div className="kh-tip">{hint}</div>}
+        {!TOUCH && (useLearned.getState().done.kitchen < 1 || msg) && <div className="kh-tip">{hint}</div>}
         <div className="kh-shelf" title="batter on the shelf for the cake bench (layers)">
           {FL.map((x) => <span key={x}><i style={{ background: SPONGE_COL[x] }} />{k.batter[x]}</span>)}
         </div>
