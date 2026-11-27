@@ -42,6 +42,7 @@ type DayState = Save & {
 export const useDay = create<DayState>((set, get) => ({
   ...load(), phase: 'idle', left: DAY_LEN, today: { ...ZERO },
   start: () => {
+    if (get().phase === 'open' || get().phase === 'closing') return // already open (e.g. resumed): never wipe today
     if (!realClock()) { const h = hourNow(); if (h < OPEN_H || h >= CLOSE_H) setHour(OPEN_H) } // a new business day opens at 10 am
     set({ phase: 'open', left: realClock() ? DAY_LEN : (CLOSE_H - hourNow()) * 60, today: { ...ZERO } })
   },

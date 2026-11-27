@@ -13,6 +13,7 @@ import { TitleBoard } from './TitleBoard'
 import { PlayTri, Spark, Load, Book, Gear } from './icons'
 import { useBook } from './TodaysMenu'
 import { useTodayMenu } from '../systems/todaymenu'
+import { resumeSession } from '../systems/session'
 import { NewGame, LoadGame, continueGame, takeBoot, modeLabel } from './SaveMenu'
 import { latest, listSlots } from '../systems/saves'
 
@@ -72,7 +73,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
   const start = (p: typeof PLAY[number]) => {
     autoFullscreen()
     if (!useAvatar.getState().made) { setPending(p); setScreen('creator'); return } // first time: make your character
-    setMode(p.id); if (p.shop && !useShop.getState().open) useShop.getState().openShop(true); setScreen('playing') } // the day starts from the 'Open the café' button
+    setMode(p.id); resumeSession(); if (p.shop && !useShop.getState().open) useShop.getState().openShop(true); setScreen('playing') } // resume: a day left mid-way comes back as it was // the day starts from the 'Open the café' button
 
   if (screen === 'creator') return <Creator onDone={() => { const p = pending; setPending(null); if (p) start(p); else setScreen(mode === 'exterior' ? 'main' : 'paused') }} />
 
