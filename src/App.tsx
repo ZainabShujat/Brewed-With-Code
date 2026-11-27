@@ -39,6 +39,9 @@ import { ErrorNote } from './ui/ErrorNote'
 import { StationTabs } from './ui/StationTabs'
 import { OrderTicket } from './ui/OrderTicket'
 import { Handover } from './ui/Handover'
+import { Objectives } from './ui/Objectives'
+import { Day3Notice } from './ui/Day3Notice'
+import './systems/classic/store'
 import { useDay as useDayCtx } from './systems/day'
 import { usePantry as usePantryCtx } from './systems/pantry'
 import { TakeOrder, ServeReturn } from './ui/TakeOrder'
@@ -197,6 +200,8 @@ export default function App() {
       {playing && !SNAP && <StationTabs />}
       {playing && !SNAP && <OrderTicket />}
       {playing && <Handover />}
+      {playing && !SNAP && <Objectives />}
+      {playing && !SNAP && <Day3Notice />}
       {!SNAP && <ErrorNote />}
       {!SNAP && <MusicButton />}
       {(!SNAP || location.pathname.includes('play')) && <ClockChip />}

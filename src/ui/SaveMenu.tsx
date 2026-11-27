@@ -13,9 +13,10 @@ function reloadInto(b: Boot) { try { sessionStorage.setItem(BOOT, b) } catch { /
 
 const MODES: { id: Mode; title: string; sub: string }[] = [
   { id: 'story', title: 'Story Mode', sub: 'meet Mira, Theo and Juno, borrow, build, grow. Story chapters arrive in December; this save keeps its own Story progress' },
+  { id: 'classic', title: 'Classic Mode', sub: 'run it like a real café: daily targets from Day 3, customers who notice how long they wait, and a score at closing' },
   { id: 'zen', title: 'Zen Mode', sub: 'no pressure, no loans: just your café, your town and a good cup' },
 ]
-export const modeLabel = (m: Mode | null) => m === 'story' ? 'Story' : m === 'zen' ? 'Zen' : 'Mode not set (older save)'
+export const modeLabel = (m: Mode | null) => m === 'story' ? 'Story' : m === 'zen' ? 'Zen' : m === 'classic' ? 'Classic' : 'Mode not set (older save)'
 const date = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 
 /** Continue: the most recently played valid slot. Already loaded → just play; otherwise switch and reload. */

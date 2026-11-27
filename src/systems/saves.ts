@@ -12,7 +12,7 @@
 // Settings (music, sensitivity, guide on/off) are not per playthrough and are never touched.
 
 export const SAVE_VERSION = 1
-export type Mode = 'story' | 'zen'
+export type Mode = 'story' | 'zen' | 'classic' // what each mode changes: systems/modes.ts
 export type SlotId = 1 | 2 | 3
 export const SLOT_IDS: SlotId[] = [1, 2, 3]
 export type SlotMeta = {
@@ -35,6 +35,7 @@ export const PROGRESS_KEYS = [
   'bwc.menu', // today's menu + presets (S4/S5)
   'bwc.kitchen', // the half-made bowl + batter on the shelf
   'bwc.learned', // which stations you've learned (progressive tutorials: systems/learned.ts)
+  'bwc.classic', // Classic Mode: today's frozen targets, the Day 3 notice (systems/classic/store.ts)
   'bwc.session', // today, mid-day: open/closed, time left, today's tally (systems/session.ts)
 ] as const
 
