@@ -1395,3 +1395,4 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 
 .dreport .faces, .journal .ic { display: inline-flex; align-items: center; gap: 4px; }
 .musicbtn { display: grid; place-items: center; padding: 0; }
+.brewpop svg { vertical-align: -6px; }

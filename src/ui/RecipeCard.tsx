@@ -75,7 +75,7 @@ export function RecipeCard() {
       </div>
       {fresh && s.last && (
         <div className="brewpop" key={s.last.t}>
-          {s.last.pct >= 75 ? <Happy size={22} /> : s.last.pct >= 50 ? <Neutral size={22} /> : <Upset size={22} />} {s.last.pct}% right · <Money v={s.last.coins} sign size={20} />
+          {s.last.pct >= 75 ? <Happy size={40} /> : s.last.pct >= 50 ? <Neutral size={40} /> : <Upset size={40} />} {s.last.pct}% right · <Money v={s.last.coins} sign size={40} />
           {s.last.stations && <div className="stars">{(['brew', 'milk', 'finish', 'service'] as const).map((k) => { const v = s.last!.stations![k]; return v === null ? null :
             <span key={k}><small>{k}</small>{'★'.repeat(v)}{'☆'.repeat(3 - v)}</span> })}</div>}
         </div>
