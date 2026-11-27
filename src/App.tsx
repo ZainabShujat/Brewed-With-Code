@@ -34,6 +34,8 @@ import { FolkLineup, FolkGallery, SHOW_FOLK } from './world/Folk'
 import { StreetShop, PantryNote } from './ui/StreetShop'
 import { ModeFade } from './ui/ModeFade'
 import { ViewBar } from './ui/ViewBar'
+import { SceneGuard } from './ui/Crash'
+import { ErrorNote } from './ui/ErrorNote'
 import { StationTabs } from './ui/StationTabs'
 import { OrderTicket } from './ui/OrderTicket'
 import { Handover } from './ui/Handover'
@@ -95,16 +97,16 @@ export function World() {
       <group scale={WORLD}>
       {/* zone culling (like occlusion culling): rooms you can't see from this view aren't drawn at all.
           Behind the bar or at the cake machine you face a wall, so the whole outdoors is skipped. */}
-      <group visible={REEL || (mode !== 'pov' && mode !== 'cake')}><Exterior showPot={!inside || outro || ((mode === 'walk' || mode === 'fp') && !indoors)} fadeIn={outro} lawn={outro} />{!outro && <><DistanceCull /><LampLights /><group name="p:terrain"><Terrain /></group><group name="p:garden"><SugarGarden /></group><group name="p:edge"><ForestEdge /></group><group name="p:street"><Street /></group><group name="p:neigh"><Neighbours /></group><group name="p:streetlife"><StreetLife /></group><group name="p:park"><ParkLife /></group><group name="p:keepers"><Keepers /></group><group name="p:forest"><Forest /></group><group name="p:belts"><TreeBelts /></group><group name="p:towns"><Townships /></group><group name="p:grass"><GrassScatter /></group><group name="p:outskirts"><Outskirts /></group></>}</group>
+      <group visible={REEL || (mode !== 'pov' && mode !== 'cake')}><SceneGuard name="outside"><Exterior showPot={!inside || outro || ((mode === 'walk' || mode === 'fp') && !indoors)} fadeIn={outro} lawn={outro} /></SceneGuard>{!outro && <><DistanceCull /><LampLights /><group name="p:terrain"><Terrain /></group><group name="p:garden"><SugarGarden /></group><group name="p:edge"><ForestEdge /></group><group name="p:street"><Street /></group><group name="p:neigh"><Neighbours /></group><group name="p:streetlife"><StreetLife /></group><group name="p:park"><ParkLife /></group><group name="p:keepers"><Keepers /></group><group name="p:forest"><Forest /></group><group name="p:belts"><TreeBelts /></group><group name="p:towns"><Townships /></group><group name="p:grass"><GrassScatter /></group><group name="p:outskirts"><Outskirts /></group></>}</group>
       {inside && SHOW_FOLK && <FolkLineup />}
       {SHOW_FOLK && <FolkGallery />}
-      {inside && <Interior cutaway={mode === 'dollhouse' || outro || walkIn} pov={mode === 'pov'} only={REEL ? '' : mode === 'pov' ? 'bar' : mode === 'cake' ? 'kitchen' : ''} />}
+      {inside && <SceneGuard name="inside"><Interior cutaway={mode === 'dollhouse' || outro || walkIn} pov={mode === 'pov'} only={REEL ? '' : mode === 'pov' ? 'bar' : mode === 'cake' ? 'kitchen' : ''} /></SceneGuard>}
       {REEL && inside && mode !== 'pov' && mode !== 'vlog' && mode !== 'walk' && <Reveal id="barista" at={[0.4, 0, 2.4]}><Barista /></Reveal>}
-      {!REEL && (mode === 'walk' || mode === 'dollhouse') && <PlayerAvatar />}
+      {!REEL && (mode === 'walk' || mode === 'dollhouse') && <SceneGuard name="avatar"><PlayerAvatar /></SceneGuard>}
       {!REEL && (mode === 'walk' || mode === 'fp') && <TapMarker />}
-      {inside && <Customers />}
+      {inside && <SceneGuard name="customers"><Customers /></SceneGuard>}
       {/* station hotspots retired */}
-      {kozie && <Kozie />}
+      {kozie && <SceneGuard name="Kozie"><Kozie /></SceneGuard>}
       </group>
       <CameraRig />
       <FpsProbe />
@@ -194,6 +196,7 @@ export default function App() {
       {playing && !SNAP && <StationTabs />}
       {playing && !SNAP && <OrderTicket />}
       {playing && <Handover />}
+      {!SNAP && <ErrorNote />}
       {!SNAP && <MusicButton />}
       {(!SNAP || location.pathname.includes('play')) && <ClockChip />}
       {!SNAP && <FullscreenButton />}

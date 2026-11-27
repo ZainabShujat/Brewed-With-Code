@@ -1,4 +1,5 @@
 import { Suspense, useMemo } from 'react'
+import { SceneGuard } from '../ui/Crash'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 
@@ -50,5 +51,5 @@ function Inner({ name, scale = 1, pos = [0, 0, 0], rot = [0, 0, 0], fit }: P) {
 }
 
 export function Model(p: P) {
-  return <Suspense fallback={null}><Inner {...p} /></Suspense>
+  return <SceneGuard name={`model ${p.name}`} retry={3000} onRetry={() => useGLTF.clear(url(p.name))}><Suspense fallback={null}><Inner {...p} /></Suspense></SceneGuard>
 }
