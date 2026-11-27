@@ -1,3 +1,4 @@
+import { patienceRate } from '../systems/modes'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
@@ -170,7 +171,7 @@ function Body({ c }: { c: Cust }) {
     poseWalk.current = moving
     const g8 = useGame.getState().mode
     if (!EMBED && idx >= 0 && c.phase === 'line' && useDay.getState().day > CALM_DAYS && (g8 === 'pov' || g8 === 'cake')) { // waiting for you to take the order is free // the first days are untimed: nobody walks out while you learn
-      c.patience -= dt / (c.hurry ? 45 : 80)
+      c.patience -= (dt / (c.hurry ? 45 : 80)) * patienceRate() // mode / difficulty: systems/modes.ts
       if (c.patience <= 0) { cafe.line.remove(c); c.phase = 'out'; c.path = [V(OUT_LANE, c.pos.z), V(OUT_LANE, 11.4), ...(EMBED ? [V(...DOOR)] : homePath(c.side))]; useDay.getState().record('walkouts') }
     }
     if (bubble.current) {

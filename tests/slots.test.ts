@@ -143,3 +143,13 @@ test('a damaged slot can’t be switched into, and nothing changes', () => {
   assert.throws(() => switchTo(2, st)); assert.equal(lock.on, false); assert.equal(listSlots(st).active, 1)
   assert.equal(st.getItem('brewed-with-code-save-v1'), OLD['brewed-with-code-save-v1'])
 })
+
+test('new game: starting keys (Zen difficulty) belong to the new slot, survive a switch, and never leak to others', () => {
+  const st = mem(); newGame(1, 'zen', st, 1, { 'bwc.difficulty': 'easy', 'not.a.progress.key': 'x' }); reload()
+  assert.equal(st.getItem('bwc.difficulty'), 'easy', 'working copy has it')
+  assert.equal(st.getItem('not.a.progress.key'), null, 'only real progress keys are seeded')
+  newGame(2, 'classic', st, 2); reload()
+  assert.equal(st.getItem('bwc.difficulty'), null, 'the Classic slot has no difficulty')
+  assert.equal(modeOf(2, st), 'classic')
+  switchTo(1, st); reload(); assert.equal(st.getItem('bwc.difficulty'), 'easy', 'back on slot 1, still easy')
+})

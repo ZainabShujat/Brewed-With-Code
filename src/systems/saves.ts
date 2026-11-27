@@ -35,6 +35,7 @@ export const PROGRESS_KEYS = [
   'bwc.menu', // today's menu + presets (S4/S5)
   'bwc.kitchen', // the half-made bowl + batter on the shelf
   'bwc.learned', // which stations you've learned (progressive tutorials: systems/learned.ts)
+  'bwc.difficulty', // Zen difficulty (systems/modes.ts)
   'bwc.classic', // Classic Mode: today's frozen targets, the Day 3 notice (systems/classic/store.ts)
   'bwc.session', // today, mid-day: open/closed, time left, today's tally (systems/session.ts)
 ] as const
@@ -119,16 +120,17 @@ function loadWorking(st: Store, data: Record<string, string>) {
   for (const k of PROGRESS_KEYS) { if (k in data) st.setItem(k, data[k]); else st.removeItem(k) }
 }
 
-/** start a new playthrough in an EMPTY slot. Mode is fixed for the life of the slot. */
-export function newGame(n: SlotId, mode: Mode, st: Store | null = browser(), now = Date.now()) {
+/** start a new playthrough in an EMPTY slot. Mode is fixed for the life of the slot. `init`: the slot's starting progress keys (e.g. Zen difficulty) */
+export function newGame(n: SlotId, mode: Mode, st: Store | null = browser(), now = Date.now(), init: Record<string, string> = {}) {
   if (!st) throw new Error('no storage')
   const ix = listSlots(st)
   if (ix.slots[n]) throw new Error(`slot ${n} is in use: delete it first`)
   if (ix.active) commitActive(st, now)
   lock.on = true
   inside(() => {
-    setChecked(st, SLOT(n), '{}'); st.setItem(WORKING, '')
-    loadWorking(st, {}); st.setItem(WORKING, String(n))
+    const data: Record<string, string> = {}; for (const k of PROGRESS_KEYS) if (k in init) data[k] = init[k]
+    setChecked(st, SLOT(n), JSON.stringify(data)); st.setItem(WORKING, '')
+    loadWorking(st, data); st.setItem(WORKING, String(n))
     ix.slots[n] = { mode, legacy: false, created: now, lastPlayed: now, version: SAVE_VERSION }
     ix.active = n; writeIndex(st, ix)
   })

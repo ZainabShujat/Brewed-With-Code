@@ -2,6 +2,7 @@ import { Folder, Close, Coin, Star } from './icons'
 import { useState } from 'react'
 import { SLOT_IDS, summary, newGame, switchTo, deleteSlot, listSlots, latest, type Mode, type SlotId, type Summary } from '../systems/saves'
 import { sfx } from '../systems/sound'
+import { DIFFICULTY_KEY, type Difficulty } from '../systems/modes'
 
 // S1: New Game (pick an empty slot → Story or Zen) and Load Game (all three slots), in the game's own menu style.
 // Every change of playthrough reloads the page, so each system starts clean from the slot's own data;
@@ -11,8 +12,8 @@ const BOOT = 'bwc.boot'
 export function takeBoot(): Boot | null { try { const b = sessionStorage.getItem(BOOT) as Boot | null; sessionStorage.removeItem(BOOT); return b } catch { return null } }
 function reloadInto(b: Boot) { try { sessionStorage.setItem(BOOT, b) } catch { /* private mode: lands on the title */ } location.reload() }
 
-const MODES: { id: Mode; title: string; sub: string }[] = [
-  { id: 'story', title: 'Story Mode', sub: 'meet Mira, Theo and Juno, borrow, build, grow. Story chapters arrive in December; this save keeps its own Story progress' },
+const MODES: { id: Mode; title: string; sub: string; soon?: boolean }[] = [
+  { id: 'story', title: 'Story Mode', sub: 'meet Mira, Theo and Juno, borrow, build, grow. Arrives in December', soon: true },
   { id: 'classic', title: 'Classic Mode', sub: 'run it like a real café: daily targets from Day 3, customers who notice how long they wait, and a score at closing' },
   { id: 'zen', title: 'Zen Mode', sub: 'no pressure, no loans: just your café, your town and a good cup' },
 ]
@@ -55,25 +56,34 @@ function Confirm({ text, yes, onYes, onNo }: { text: string; yes: string; onYes:
 export function NewGame({ onBack }: { onBack: () => void }) {
   const [slot, setSlot] = useState<SlotId | null>(null), [ask, setAsk] = useState<SlotId | null>(null)
   const all = SLOT_IDS.map((n) => summary(n))
-  const begin = (mode: Mode) => {
+  const [zen, setZen] = useState(false)
+  const begin = (mode: Mode, diff?: Difficulty) => {
     if (!slot) return
     sfx.tap()
     if (summary(slot)) deleteSlot(slot) // replacing: confirmed already
-    newGame(slot, mode); reloadInto('new')
+    newGame(slot, mode, undefined, undefined, diff ? { [DIFFICULTY_KEY]: diff } : {}) // the difficulty is part of the new slot from the start
+    reloadInto('new')
   }
+  const DIFFS: { id: Difficulty; title: string; sub: string }[] = [
+    { id: 'easy', title: 'Easy', sub: 'customers wait as long as it takes' },
+    { id: 'normal', title: 'Normal', sub: 'from Day 3 customers notice the wait, and may leave' },
+    { id: 'hard', title: 'Hard', sub: 'a busier feel: patience runs out sooner' },
+  ]
   return (
     <div className="panel slots-panel">
-      <div className="sm-h"><Folder size={26} />{slot ? 'Story or Zen?' : 'Pick a save slot'}<button className="sm-x" onClick={onBack} aria-label="close"><Close size={14} /></button></div>
+      <div className="sm-h"><Folder size={26} />{slot ? (zen ? 'How busy should it feel?' : 'Pick how you want to play') : 'Pick a save slot'}<button className="sm-x" onClick={onBack} aria-label="close"><Close size={14} /></button></div>
       {!slot && <div className="slots">{all.map((s, i) => {
         const n = SLOT_IDS[i]
         return <SlotCard key={n} s={s} n={n} pick={!s} onClick={!s ? () => { sfx.tap(); setSlot(n) } : undefined}>
           {s ? <button className="danger" onClick={(e) => { e.stopPropagation(); setAsk(n) }}>Replace…</button> : <button>Start here</button>}
         </SlotCard>
       })}</div>}
-      {slot && <div className="modes">{MODES.map((m) => <button key={m.id} className="big" data-mode={m.id} onClick={() => begin(m.id)}><b>{m.title}</b><span>{m.sub}</span></button>)}</div>}
+      {slot && !zen && <div className="modes">{MODES.map((m) => <button key={m.id} className={'big' + (m.soon ? ' soon' : '')} data-mode={m.id} disabled={m.soon}
+        onClick={() => (m.id === 'zen' ? (sfx.tap(), setZen(true)) : begin(m.id))}><b>{m.title}{m.soon && <em className="soon-tag">coming soon</em>}</b><span>{m.sub}</span></button>)}</div>}
+      {slot && zen && <div className="modes">{DIFFS.map((d) => <button key={d.id} className="big" data-diff={d.id} onClick={() => begin('zen', d.id)}><b>Zen · {d.title}</b><span>{d.sub}</span></button>)}</div>}
       {ask && <Confirm text={`Replace Slot ${ask}? ${all[ask - 1]?.name || 'Kozie'}'s ${modeLabel(all[ask - 1]?.meta.mode ?? null)} café (Day ${all[ask - 1]?.day}) will be deleted. This can't be undone.`}
         yes="Yes, replace it" onYes={() => { setSlot(ask); setAsk(null) }} onNo={() => setAsk(null)} />}
-      <div className="row"><button onClick={() => (slot ? setSlot(null) : onBack())}>← Back</button></div>
+      <div className="row"><button onClick={() => (zen ? setZen(false) : slot ? setSlot(null) : onBack())}>← Back</button></div>
     </div>
   )
 }
