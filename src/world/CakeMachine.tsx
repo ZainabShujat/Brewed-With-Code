@@ -10,6 +10,7 @@ import { mat, glass } from './mats'
 import { RBox } from './Soft'
 import { nextCakeStep, useCake, SPONGE_COL, FILL_COL, FROST_COL, PIPE_COL } from '../systems/cake'
 import { cakeSvg } from '../ui/cakeSvg'
+import { serveCake } from '../ui/TakeOrder'
 import { sfx } from '../systems/sound'
 import { bodyGeo } from './cakeShape'
 
@@ -33,7 +34,7 @@ export const machine = {
   step(dir: 1 | -1) {
     if (this.busy) return
     this.idx = Math.max(0, Math.min(ORDER.length - 1, this.idx + dir)); this.target = ST[ORDER[this.idx]]; sfx.tap()
-    if (ORDER[this.idx] === 'star') { this.run('star', () => { useCake.getState().box(); sfx.perfect() }); setTimeout(() => { this.idx = 0; this.target = ST.start }, 2600) }
+    if (ORDER[this.idx] === 'star') { this.run('star', () => { const had = useCake.getState().cake.layers.length > 0; useCake.getState().box(); if (had) serveCake(); sfx.perfect() }); setTimeout(() => { this.idx = 0; this.target = ST.start }, 2600) }
   },
   // click a bulb on a dispenser: only works when the cake is right under it
   drop(at: Station, fn: () => void) {

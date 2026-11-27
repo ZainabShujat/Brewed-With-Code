@@ -34,6 +34,11 @@ import { FolkLineup, FolkGallery, SHOW_FOLK } from './world/Folk'
 import { StreetShop, PantryNote } from './ui/StreetShop'
 import { ModeFade } from './ui/ModeFade'
 import { ViewBar } from './ui/ViewBar'
+import { StationTabs } from './ui/StationTabs'
+import { OrderTicket } from './ui/OrderTicket'
+import { Handover } from './ui/Handover'
+import { useDay as useDayCtx } from './systems/day'
+import { usePantry as usePantryCtx } from './systems/pantry'
 import { TakeOrder, ServeReturn } from './ui/TakeOrder'
 import { WindDown } from './ui/WindDown'
 import { NavTutorial, useNavTut } from './ui/NavTutorial'
@@ -125,6 +130,19 @@ function startLoop(s: { advance: (t: number) => void }) {
   requestAnimationFrame(tick)
 }
 
+// Phones drop the 3D canvas when they run short of memory ('WebGL context lost'): the scene goes white under the HUD.
+// Save what we can, say so kindly, and reload the café (progress lives in storage).
+function watchContext(c: HTMLCanvasElement) {
+  c.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault()
+    try { useDayCtx.getState().save(); usePantryCtx.getState().save() } catch { /* best effort */ }
+    if (document.querySelector('.ctxlost')) return
+    const d = document.createElement('div'); d.className = 'ctxlost'
+    d.innerHTML = '<div><b>Your café needed a breather ☕</b><span>your phone ran low on memory · reloading…</span></div>'
+    document.body.appendChild(d); setTimeout(() => location.reload(), 1600)
+  }, false)
+}
+
 export default function App() {
   const demoOn = useDemo((d) => d.on)
   const mode = useGame((s) => s.mode)
@@ -143,7 +161,7 @@ export default function App() {
 
   return (
     <>
-      <Canvas frameloop={SNAP ? 'always' : 'never'} onCreated={(s) => { (window as any).__r3f = s; if (!SNAP) startLoop(s) }} flat shadows={quality.high} dpr={quality.high ? [1, 1.5] : 0.75} camera={{ fov: 45, position: [15, 9, 25] }} gl={{ antialias: quality.high, powerPreference: 'high-performance' }}>
+      <Canvas frameloop={SNAP ? 'always' : 'never'} onCreated={(s) => { (window as any).__r3f = s; if (!SNAP) startLoop(s); watchContext(s.gl.domElement) }} flat shadows={quality.high} dpr={quality.high ? [1, 1.5] : 0.75} camera={{ fov: 45, position: [15, 9, 25] }} gl={{ antialias: quality.high, powerPreference: 'high-performance' }}>
         <color attach="background" args={['#dfccf6']} />
         <World />
       </Canvas>
@@ -173,6 +191,9 @@ export default function App() {
       {playing && (TOUCH ? null /* phones: tap to walk, like a life sim (no joystick) */ : mode !== 'pov' && navDone && <LookHint mode={mode} />)}
       {playing && mode === 'fp' && <div className="crosshair" />}
       {playing && !SNAP && <ViewBar />}
+      {playing && !SNAP && <StationTabs />}
+      {playing && !SNAP && <OrderTicket />}
+      {playing && <Handover />}
       {!SNAP && <MusicButton />}
       {(!SNAP || location.pathname.includes('play')) && <ClockChip />}
       {!SNAP && <FullscreenButton />}

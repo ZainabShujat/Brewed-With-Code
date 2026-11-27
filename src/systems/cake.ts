@@ -59,7 +59,7 @@ type CakeState = {
   order: CakeOrder
   t: Record<string, number>   // when each part was added (drives the 3D animations)
   coins: number
-  last: { pct: number; misses: string[]; coins: number; t: number } | null
+  last: { pct: number; misses: string[]; coins: number; t: number; cake?: Cake } | null
   spin: boolean
   orderUntil: number   // the order screen shows the cake until this time (ms), then you work from memory
   peeks: number
@@ -119,7 +119,7 @@ export const useCake = create<CakeState>((set, get) => ({
     const r0 = scoreCake(s.cake, s.order.want), r = { ...r0, pct: Math.max(0, r0.pct - s.peeks * 5) } // each peek at the order costs a little
     const coins = Math.round(12 * r.pct / 100) + (r.pct === 100 ? 4 : 0)
     useDay.getState().record('cakes'); useDay.getState().record('coins', coins); if (r.pct === 100) useDay.getState().record('perfect')
-    set({ coins: s.coins + coins, last: { ...r, coins, t: now() }, cake: { ...EMPTY }, t: {}, order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }) },
+    set({ coins: s.coins + coins, last: { ...r, coins, t: now(), cake: s.cake }, cake: { ...EMPTY }, t: {}, order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }) },
   reset: () => set({ cake: { ...EMPTY }, t: {} }),
   newOrder: () => set({ order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }),
 }))

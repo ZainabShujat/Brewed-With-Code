@@ -1253,3 +1253,61 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 .demo-cap b { display: block; font: 900 26px/1.2 'Trebuchet MS', sans-serif; color: #ffd84a; } .demo-cap span { display: block; margin-top: 6px; font: 700 16px 'Trebuchet MS', sans-serif; opacity: .9; }
 @keyframes democap { from { opacity: 0; transform: translate(-50%, 16px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .phone .demo-cap { bottom: 4vh; padding: 8px 14px 10px; } .phone .demo-cap b { font-size: 16px; } .phone .demo-cap span { font-size: 11px; }
+
+/* ── station tabs (27 Nov): one tap between the café floor, coffee bar, kitchen and cake bench ── */
+.stationtabs { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 27; display: flex; gap: 4px; padding: 4px; background: rgba(42,24,58,.82); border-radius: 16px; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.stationtabs button { position: relative; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 12px; padding: 7px 13px; background: transparent; color: #f3dcff; font: 800 14px 'Trebuchet MS', sans-serif; cursor: pointer; transition: background .15s, transform .1s; }
+.stationtabs button:hover { background: rgba(255,255,255,.12); }
+.stationtabs button:active { transform: scale(.95); }
+.stationtabs button.on { background: #fff6ee; color: #5e2a75; }
+.stationtabs .st-i { font-size: 17px; line-height: 1; }
+.stationtabs kbd { font: 700 10px 'Trebuchet MS', sans-serif; opacity: .55; border: 1px solid currentColor; border-radius: 4px; padding: 0 3px; }
+.stationtabs .st-dot { position: absolute; top: 3px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: #ff7fb6; box-shadow: 0 0 0 2px #2a183a; animation: stpulse 1s ease-in-out infinite; }
+.stationtabs button.wait { color: #fff; }
+@keyframes stpulse { 50% { transform: scale(1.35); } }
+.stationtabs.touch { top: 50%; bottom: auto; left: auto; right: 8px; transform: translateY(-50%); flex-direction: column; padding: 4px; gap: 4px; }
+.stationtabs.touch button { padding: 7px 9px; }
+.stationtabs.touch .st-i { font-size: 22px; }
+
+/* ── the pinned order ticket ── */
+.pinticket { position: fixed; right: 12px; top: 64px; z-index: 24; width: 210px; background: #fffaf3; color: #5e2a75; border-top: 8px solid #c4528a; border-radius: 6px 6px 14px 14px; padding: 9px 13px 11px; font-family: 'Trebuchet MS', sans-serif; box-shadow: 0 8px 22px rgba(0,0,0,.2); transform: rotate(1deg); animation: toin .3s ease-out; pointer-events: none; }
+.pinticket .pt-h { font: 800 10px 'Trebuchet MS', sans-serif; letter-spacing: 2px; text-transform: uppercase; opacity: .6; }
+.pinticket .pt-name { font: 900 17px 'Trebuchet MS', sans-serif; margin: 1px 0 6px; }
+.pinticket ul { list-style: none; margin: 0; padding: 0; }
+.pinticket li { font: 700 13px 'Trebuchet MS', sans-serif; padding: 2px 0; display: flex; gap: 6px; }
+.pinticket li i { font-style: normal; width: 14px; color: #c4528a; }
+.pinticket li.ok { opacity: .55; text-decoration: line-through; }
+.pinticket li.ok i { color: #3a9b6a; }
+.pinticket .pt-go { margin-top: 7px; font: 800 12px 'Trebuchet MS', sans-serif; color: #c4528a; }
+.pinticket.m-cake { top: auto; bottom: 120px; }
+.pinticket.touch { top: 10px; right: 66px; width: auto; max-width: 210px; padding: 5px 11px 7px; border-top-width: 5px; transform: none; }
+.pinticket.touch .pt-name { font-size: 14px; margin: 0 0 1px; }
+.pinticket.touch .pt-next { font: 700 12px 'Trebuchet MS', sans-serif; } .pinticket.touch .pt-next b { color: #c4528a; } .pinticket.touch em { font-style: normal; opacity: .55; margin-left: 4px; }
+.pinticket.touch.m-walk, .pinticket.touch.m-fp, .pinticket.touch.m-dollhouse { top: 50px; }
+.pinticket.touch.m-cake { top: auto; bottom: 64px; right: 66px; }
+@media (max-height: 520px) { .ho-stage { transform: scale(.6); margin: -50px 0; } .ho-say { margin-top: 6px; font-size: 17px; padding: 8px 14px; } .ho-coins { font-size: 18px; margin-top: 6px; } }
+
+/* ── box and hand over a cake ── */
+.handover { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; background: radial-gradient(circle at 50% 45%, rgba(42,24,58,.5), rgba(42,24,58,0) 60%); animation: hofade 2.6s ease forwards; }
+.ho-stage { position: relative; width: 250px; height: 250px; }
+.ho-cake { position: absolute; left: 10px; bottom: 0; animation: hocake 2.6s ease forwards; }
+.ho-box { position: absolute; left: 8px; right: 8px; bottom: -4px; height: 220px; border-radius: 16px 16px 10px 10px; background: linear-gradient(#ffd3e3, #ff9cc4); box-shadow: inset 0 -10px 0 rgba(196,82,138,.25), 0 10px 26px rgba(0,0,0,.3); transform: translateY(-420px); animation: hobox 2.6s cubic-bezier(.3,1.4,.5,1) forwards; }
+.ho-rib-v, .ho-rib-h { position: absolute; background: #c4528a; transform: scale(0); }
+.ho-rib-v { left: 50%; top: 0; bottom: 0; width: 22px; margin-left: -11px; transform-origin: top; animation: horibv 2.6s ease forwards; }
+.ho-rib-h { top: 45%; left: 0; right: 0; height: 22px; transform-origin: left; animation: horibh 2.6s ease forwards; }
+.ho-bow { position: absolute; left: 50%; top: -26px; width: 60px; height: 34px; margin-left: -30px; border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 70%, #c4528a 30%, #e5689f 31%); transform: scale(0); animation: hobow 2.6s cubic-bezier(.3,1.8,.5,1) forwards; }
+.ho-spark { position: absolute; font-style: normal; color: #ffd84a; font-size: 30px; opacity: 0; animation: hospark 2.6s ease forwards; text-shadow: 0 0 10px #fff3; }
+.ho-spark.s0 { left: -30px; top: 20px; } .ho-spark.s1 { right: -30px; top: 40px; } .ho-spark.s2 { left: -10px; bottom: 30px; animation-delay: .1s; }
+.ho-spark.s3 { right: -14px; bottom: 60px; animation-delay: .15s; } .ho-spark.s4 { left: 40%; top: -60px; animation-delay: .05s; } .ho-spark.s5 { right: 30%; top: -40px; animation-delay: .2s; }
+.ho-say { margin-top: 26px; background: #fff6ee; color: #5e2a75; font: 900 22px 'Trebuchet MS', sans-serif; padding: 12px 20px; border-radius: 18px; box-shadow: 0 5px 0 #ff7fb6; opacity: 0; animation: hosay 2.6s ease forwards; max-width: 86vw; text-align: center; }
+.ho-coins { margin-top: 12px; display: flex; align-items: center; gap: 6px; color: #fff; font: 900 22px 'Trebuchet MS', sans-serif; text-shadow: 0 2px 0 #2a183a; opacity: 0; animation: hosay 2.6s ease forwards; animation-delay: .1s; }
+@keyframes hofade { 0%, 85% { opacity: 1 } 100% { opacity: 0 } }
+@keyframes hocake { 0% { transform: scale(.6); opacity: 0 } 12% { transform: scale(1.05); opacity: 1 } 18%, 100% { transform: scale(1) } }
+@keyframes hobox { 0%, 25% { transform: translateY(-420px) } 38%, 100% { transform: translateY(0) } }
+@keyframes horibv { 0%, 40% { transform: scaleY(0) } 50%, 100% { transform: scaleY(1) } }
+@keyframes horibh { 0%, 46% { transform: scaleX(0) } 56%, 100% { transform: scaleX(1) } }
+@keyframes hobow { 0%, 56% { transform: scale(0) } 66%, 100% { transform: scale(1) } }
+@keyframes hospark { 0%, 62% { opacity: 0; transform: scale(.2) } 70% { opacity: 1; transform: scale(1.3) } 90% { opacity: 1; transform: scale(1) } 100% { opacity: 0 } }
+@keyframes hosay { 0%, 62% { opacity: 0; transform: translateY(12px) } 72%, 100% { opacity: 1; transform: none } }
+.ctxlost { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #2a183a; color: #fff6ee; font-family: 'Trebuchet MS', sans-serif; text-align: center; }
+.ctxlost b { display: block; font-size: 24px; margin-bottom: 8px; } .ctxlost span { opacity: .75; }
