@@ -7,6 +7,7 @@ import { useShop } from '../systems/shop'
 import { useClock } from '../systems/clock'
 import { view, setSens } from '../systems/CameraRig'
 import { CREDITS } from '../data/credits'
+import { useMusic } from '../systems/music'
 import { useAvatar } from '../systems/avatar'
 import { Creator } from './Creator'
 import { autoFullscreen } from './FullscreenButton'
@@ -30,18 +31,21 @@ const COARSE = typeof window !== 'undefined' && matchMedia('(pointer: coarse)').
 export const quality = { high: load('quality', COARSE ? 'low' : 'high') === 'high' }
 
 // the places you can play, each with its own camera
-const PLAY: { id: CamMode; title: string; sub: string; shop?: boolean }[] = [
+// spawn: where you appear [x, z, facing] (layout units). The town: on the far pavement at the T junction, facing the café
+const PLAY: { id: CamMode; title: string; sub: string; shop?: boolean; spawn?: [number, number, number] }[] = [
   { id: 'walk', title: '▶ Play', sub: 'Step into your café: open up, serve the town, explore the street' },
   { id: 'pov', title: 'Open the Café', sub: 'Stand behind the bar and make drinks for customers', shop: true },
   { id: 'cake', title: 'Bake Cakes', sub: 'Bake, fill, frost and decorate cakes to order', shop: true },
   { id: 'dollhouse', title: 'Café View', sub: 'See the whole café from above, spin it round' },
+  { id: 'walk', title: 'Enter the town', sub: 'Step out at the crossroads, facing your café', spawn: [0, 31, Math.PI] },
 ]
+const TOWN = PLAY[PLAY.length - 1]
 
 export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Screen) => void }) {
   const setMode = useGame((s) => s.setMode), mode = useGame((s) => s.mode)
   const [sens, set] = useState(view.sens)
   const [hq, setHq] = useState(quality.high)
-  const realTime = useClock((st) => st.real)
+  const realTime = useClock((st) => st.real), musicOn = useMusic((m) => m.on)
   const [pending, setPending] = useState<typeof PLAY[number] | null>(null), [firstRun, setFirstRun] = useState(false)
 
   // title + menu screens: a still front view of the café (no sway: a moving camera made the menu stutter);
@@ -50,7 +54,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
     if (screen !== 'title' && screen !== 'main' && screen !== 'howto' && screen !== 'settings' && screen !== 'credits' && screen !== 'newgame' && screen !== 'load') return
     setMode('exterior')
     view.yaw = 0; view.pitch = 0; view.zoom = 1.15
-    const go = () => screen === 'title' && leaveTitle()
+    const go = (e: KeyboardEvent) => { if (e.key === 'm' || e.key === 'M') return; if (screen === 'title') leaveTitle() }
     window.addEventListener('keydown', go)
     return () => window.removeEventListener('keydown', go)
   }, [screen, setMode, setScreen])
@@ -76,12 +80,12 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
   const start = (p: typeof PLAY[number]) => {
     autoFullscreen()
     if (!useAvatar.getState().made) { setPending(p); setScreen('creator'); return } // first time: make your character
-    setMode(p.id); resumeSession(); if (p.shop && !useShop.getState().open) useShop.getState().openShop(true); setScreen('playing') } // resume: a day left mid-way comes back as it was // the day starts from the 'Open the café' button
+    setMode(p.id); if (p.spawn) { const [x, z, facing] = p.spawn; Object.assign(useGame.getState().player, { x, z, facing }); view.yaw = 0; view.pitch = 0 } resumeSession(); if (p.shop && !useShop.getState().open) useShop.getState().openShop(true); setScreen('playing') } // resume: a day left mid-way comes back as it was // the day starts from the 'Open the café' button
 
   if (screen === 'creator') return <Creator onDone={() => { const p = pending; setPending(null); if (p) start(p); else setScreen(mode === 'exterior' ? 'main' : 'paused') }} />
 
   // first visit: how to play (with pictures) → make your character → your café
-  if (screen === 'howto') return <HowTo doneLabel={firstRun ? 'make your character ✨' : 'back to the menu'} onDone={() => { if (firstRun) { setFirstRun(false); setScreen('creator') } else setScreen(mode === 'exterior' ? 'main' : 'paused') }} />
+  if (screen === 'howto') return <HowTo doneLabel={firstRun ? 'make your character' : 'back to the menu'} onDone={() => { if (firstRun) { setFirstRun(false); setScreen('creator') } else setScreen(mode === 'exterior' ? 'main' : 'paused') }} />
 
   if (screen === 'playing') return (
     <button className="menubtn" onClick={() => setScreen('paused')}>☰ Menu <span>Esc</span></button>
@@ -94,8 +98,11 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           <h1 className="sr-only">Brewed With Code</h1><TitleBoard />
           <div className="tagline">a cosy café you run yourself</div>
           <div className="press">tap or press any key</div>
+          {/* straight in: the town, at the crossroads facing your café (a first-timer makes a save first) */}
+          <button className="title-town" onClick={(e) => { e.stopPropagation(); if (latest()) continueGame(() => start(TOWN)); else setScreen('newgame') }}>Enter the town</button>
         </div>
       )}
+      {screen === 'title' && <button className="title-tutorial" onClick={(e) => { e.stopPropagation(); setScreen('howto') }}><Book size={18} /> Tutorial</button>}
 
       {screen === 'main' && (() => {
         const l = latest(), playing = l && listSlots().active === l.id
@@ -106,6 +113,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
               <PlayTri size={22} /><span>Continue<small>{l.name || 'Kozie'} · {modeLabel(l.meta.mode)} · Day {l.day}</small></span></button>
               : <button className="tmb primary" data-act="new" onClick={() => setScreen('newgame')}><PlayTri size={22} /><span>New Game</span></button>}
             {l && <button className="tmb" data-act="new" onClick={() => setScreen('newgame')}><Spark size={22} /><span>New Game</span></button>}
+            {l && <button className="tmb" data-act="town" onClick={() => continueGame(() => start(TOWN))}><PlayTri size={22} /><span>Enter the town<small>step out at the crossroads, facing your café</small></span></button>}
             <button className="tmb" data-act="load" onClick={() => setScreen('load')}><Load size={22} /><span>Load Game</span></button>
             <button className="tmb" data-act="howto" onClick={() => setScreen('howto')}><Book size={22} /><span>How to Play</span></button>
             <button className="tmb" data-act="demo" onClick={() => { setScreen('playing'); useDemo.getState().start() }}><PlayTri size={22} /><span>Watch a demo<small>the game plays a day by itself</small></span></button>
@@ -122,7 +130,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
         <div className="panel">
           <div className="logo small">Paused</div>
           <button className="big" onClick={() => setScreen('playing')}><b>Resume</b><span>back to where you were</span></button>
-          <div className="row">{PLAY.map((p) => <button key={p.id} className={p.id === mode ? 'on' : ''} onClick={() => start(p)}>{p.title}</button>)}</div>
+          <div className="row">{PLAY.map((p) => <button key={p.title} className={p.id === mode && !p.spawn ? 'on' : ''} onClick={() => start(p)}>{p.title}</button>)}</div>
           <div className="row">
             <button onClick={() => setScreen('creator')}>Your character</button>
             <button onClick={() => setScreen('howto')}>How to play</button>
@@ -150,6 +158,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
             <button className={!realTime ? 'on' : ''} onClick={() => useClock.getState().setReal(false)}>Game time (1 min = 1 hour)</button>
             <button className={realTime ? 'on' : ''} onClick={() => useClock.getState().setReal(true)}>Real time (your clock)</button>
           </label>
+          <label>Music <button className={musicOn ? 'on' : ''} onClick={() => { if (!musicOn) useMusic.getState().toggle() }}>On</button><button className={!musicOn ? 'on' : ''} onClick={() => { if (musicOn) useMusic.getState().toggle() }}>Muted</button> <small>(or press M)</small></label>
           <label>Station tips <button onClick={() => { useLearned.getState().reset(); useGuide.setState({ on: true }) }}>Show station tips again</button></label>
           <button onClick={() => setScreen(mode === 'exterior' ? 'main' : 'paused')}>Back</button>
         </div>

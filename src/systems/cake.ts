@@ -77,7 +77,8 @@ type CakeState = {
   frost: (f: Exclude<Frosting, 'none'>) => void
   pipe: (p: Exclude<Pipe, 'none'>) => void
   topWith: (t: Exclude<CakeTop, 'none'>) => void
-  box: (patience?: number | null) => void  // patience of the waiting cake customer; null/absent = nobody ordered it (no pay)
+  box: (patience?: number | null) => void
+  enjoy: () => void  // patience of the waiting cake customer; null/absent = nobody ordered it (no pay)
   reset: () => void
   newOrder: () => void
 }
@@ -130,6 +131,8 @@ export const useCake = create<CakeState>((set, get) => ({
       if (badReview(feel, patience, r.pct, D.day, R.reviews)) D.record('badReviews') }
     set({ coins: s.coins + coins, last: { ...r, coins, t: now(), cake: s.cake }, cake: { ...EMPTY }, t: {}, order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }) },
   reset: () => set({ cake: { ...EMPTY }, t: {} }),
+  // nobody ordered this cake (Zen, or before opening): eat a slice yourself. No pay, no score: just a little treat
+  enjoy: () => { if (!get().cake.layers.length) return; set({ cake: { ...EMPTY }, t: {}, yay: { text: 'a slice for the baker: delicious!', t: performance.now() } }) },
   newOrder: () => set({ order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }),
 }))
 

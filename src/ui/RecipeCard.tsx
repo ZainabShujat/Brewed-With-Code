@@ -8,6 +8,10 @@ import { useTutorial } from '../systems/tutorial'
 import { hoverTip } from '../systems/drag'
 import { useGuide } from '../systems/guide'
 import { kozens } from '../systems/money'
+import { canMix } from '../systems/shop'
+import { sfx } from '../systems/sound'
+import { Happy, Neutral, Upset, Cup } from './icons'
+import { Money } from './Money'
 
 // The coffee bar's HUD for making drinks by hand: the order ticket, a live recipe card that ticks itself off as you
 // work, a hint for what to do next, and the result when you serve. No meters: the objects are the meters
@@ -58,7 +62,11 @@ export function RecipeCard() {
           </div>
         )}
       </div>
-      <div className="coins">{kozens(s.coins)} · served {s.served}</div>
+      <div className="coins"><Money v={s.coins} /> · served {s.served}</div>
+      {(canMix(s) || (!order && s.cup && filled(ml) >= 10)) && <div className="bar-extras">
+        {canMix(s) && <button className="chip" onClick={() => { s.mix(); sfx.tap() }} title="shake the glass to mix the layers (before any topping)">Shake</button>}
+        {!order && s.cup && filled(ml) >= 10 && <button className="chip go" onClick={() => { s.enjoy(); sfx.perfect() }} title="nobody's waiting for it: enjoy it yourself"><Cup size={16} /> Drink it yourself</button>}
+      </div>}
       {!tutOn && <button className="guidetoggle" onClick={guide.toggle} title="step-by-step help at the bar">🎓 guide {guide.on ? 'on' : 'off'}</button>}{/* from the 3rd order (after Kozie's two), guidance is optional */}
       <div className={'brew-next' + (ready ? ' ready' : '')} style={!tutOn && !guide.on ? { display: 'none' } : undefined}>
         {at >= 0 && <div className="stepbar"><b style={{ width: `${(at / Math.max(1, steps.length - 1)) * 100}%` }} /></div>}
@@ -67,7 +75,7 @@ export function RecipeCard() {
       </div>
       {fresh && s.last && (
         <div className="brewpop" key={s.last.t}>
-          {s.last.mood} {s.last.pct}% right · +{s.last.coins}💰
+          {s.last.pct >= 75 ? <Happy size={22} /> : s.last.pct >= 50 ? <Neutral size={22} /> : <Upset size={22} />} {s.last.pct}% right · <Money v={s.last.coins} sign size={20} />
           {s.last.stations && <div className="stars">{(['brew', 'milk', 'finish', 'service'] as const).map((k) => { const v = s.last!.stations![k]; return v === null ? null :
             <span key={k}><small>{k}</small>{'★'.repeat(v)}{'☆'.repeat(3 - v)}</span> })}</div>}
         </div>

@@ -7,6 +7,10 @@ import { cakeSvg } from './cakeSvg'
 import { machine, STEP_NO } from '../world/CakeMachine'
 import { Sprinkles, Cherry, Strawberry, Candle, Coin } from './icons'
 import { amount } from '../systems/money'
+import { cakeCustomer } from './TakeOrder'
+import { sfx } from '../systems/sound'
+import { CakeIcon } from './icons'
+import { Money } from './Money'
 
 // The cake machine's panel (21 Nov, readability pass): the order as a picture + a short checklist with colour swatches,
 // and a bottom bar that always says the ONE next thing to do: roll the cake to a dispenser, or tap a choice on it.
@@ -65,10 +69,11 @@ export function CakeHud() {
         <div className="navstop"><small>cake at: {STOPS[machine.idx]}</small><span className="donow">{doNow}</span></div>
         <button className={`navbtn ${at < goal && !machine.busy ? 'pulse' : ''}`} onClick={() => machine.step(1)} aria-label="roll the cake right">▶</button>
         {k.cake.layers.length > 0 && <button className="redo" onClick={() => k.reset()} title="start over" aria-label="start over">↺</button>}
+        {k.cake.layers.length > 0 && !cakeCustomer() && <button className="chip go slice" onClick={() => { k.enjoy(); sfx.perfect() }} title="nobody ordered this cake: have a slice"><CakeIcon size={16} /> Have a slice</button>}
       </div>
       {why && <div className="cheer off" key={k.why!.t}>{why}</div>}
       {!why && yay && <div className="cheer" key={k.yay!.t}>{yay}</div>}
-      {fresh && k.last && <div className="result">{k.last.pct === 100 ? 'Perfect cake!' : `${k.last.pct}%`} · <Coin size={16} /> +{amount(k.last.coins)}{k.last.misses.length ? <small>wanted: {k.last.misses.join(', ')}</small> : null}</div>}
+      {fresh && k.last && <div className="result">{k.last.pct === 100 ? 'Perfect cake!' : `${k.last.pct}%`} · <Money v={k.last.coins} sign />{k.last.misses.length ? <small>wanted: {k.last.misses.join(', ')}</small> : null}</div>}
     </>
   )
 }

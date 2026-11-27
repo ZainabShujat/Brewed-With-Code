@@ -1,6 +1,7 @@
 import type { DayRecord } from '../systems/journal'
 import { customersOf } from '../systems/journal'
 import { kozens } from '../systems/money'
+import { Happy, Neutral, Upset } from './icons'
 
 // One day's report: the same view at closing time and when re-read in the Café Journal (it only ever reads a
 // snapshot, never today's live state, so Day 3 reads the same on Day 20). Classic adds targets and the score;
@@ -39,7 +40,7 @@ export function DailyReport({ r }: { r: DayRecord }) {
         {graded && <div><span>of which tips</span><b>{kozens(r.tips)}</b></div>}
         {!graded && r.tips > 0 && <div><span>of which tips</span><b>{kozens(r.tips)}</b></div>}
         <div><span>Orders completed</span><b>{r.served}{r.cakes ? <small> · {r.cakes} {r.cakes === 1 ? 'cake' : 'cakes'}</small> : null}</b></div>
-        <div><span>Happy · neutral · unhappy</span><b>🙂 {r.happy} · 😐 {r.neutral} · 😠 {r.unhappy}</b></div>
+        <div><span>Happy · neutral · unhappy</span><b className="faces"><Happy size={16} /> {r.happy} <Neutral size={16} /> {r.neutral} <Upset size={16} /> {r.unhappy}</b></div>
         {(r.leftEarly > 0 || r.abandoned > 0) && <div><span>Left before ordering · gave up on an order</span><b>{r.leftEarly} · {r.abandoned}</b></div>}
         {!graded && r.satisfaction !== null && <div><span>Satisfaction</span><b>{r.satisfaction}%</b></div>}
         {graded && r.badReviews > 0 && <div><span>Bad reviews</span><b>{r.badReviews}</b></div>}

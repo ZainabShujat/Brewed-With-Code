@@ -6,6 +6,7 @@ import { todaysTargets } from '../systems/classic/store'
 import { Coin } from './icons'
 import { amount } from '../systems/money'
 import { satisfaction } from '../systems/classic/service'
+import { Cup, Happy } from './icons'
 
 // Classic Mode: today's three objectives as one small chip under the day clock. Ticks fill as you go;
 // it never covers the stations (hidden in the kitchen and at the cake bench's busy moments it stays tiny).
@@ -19,9 +20,9 @@ export function Objectives() {
     <span className={'ob' + (ok ? ' ok' : '')} title={label}><i>{ok ? '✓' : icon}</i>{now}<small>/{goal}</small></span>
   return (
     <div className="objectives" aria-label="today's targets">
-      {item(served >= t.customers, '☕', String(served), String(t.customers), 'customers served')}
+      {item(served >= t.customers, <Cup size={14} />, String(served), String(t.customers), 'customers served')}
       {item(revenue >= t.revenue, <Coin size={14} />, amount(revenue), amount(t.revenue), 'Kozens earned')}
-      {(() => { const sat = satisfaction(d.today); return item(sat !== null && sat >= t.satisfaction, '🙂', sat === null ? '—' : `${sat}%`, `${t.satisfaction}%`, 'happy customers') })()}
+      {(() => { const sat = satisfaction(d.today); return item(sat !== null && sat >= t.satisfaction, <Happy size={14} />, sat === null ? '—' : `${sat}%`, `${t.satisfaction}%`, 'happy customers') })()}
     </div>
   )
 }

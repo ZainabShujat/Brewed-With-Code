@@ -235,7 +235,7 @@ html, body { overscroll-behavior: none; }
 .sizetag { background: rgba(42,24,48,.8); color: #fff6ee; border-radius: 8px; padding: 1px 7px; font: 900 12px 'Trebuchet MS', sans-serif; }
 
 /* ── café radio ───────────────────────────────────────────── */
-.musicbtn { position: fixed; left: 132px; top: 10px; z-index: 26; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(42,24,48,.72); font-size: 20px; cursor: pointer; }
+.musicbtn { position: fixed; left: 132px; top: 10px; z-index: 32; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(42,24,48,.72); font-size: 20px; cursor: pointer; }
 .musicpanel { position: fixed; left: 14px; top: 62px; z-index: 26; width: 260px; background: #fff6ee; border-radius: 18px; padding: 12px; box-shadow: 0 8px 0 #c4528a, 0 20px 40px rgba(0,0,0,.3); font-family: 'Trebuchet MS', sans-serif; color: #5e2a75; display: flex; flex-direction: column; gap: 4px; }
 .mp-h { font-weight: 900; font-size: 15px; margin-bottom: 4px; } .mp-h span { font-weight: 600; font-size: 11px; opacity: .7; }
 .mp-row { border: 0; text-align: left; background: transparent; padding: 6px 10px; border-radius: 10px; font: 700 13px 'Trebuchet MS', sans-serif; color: #5e2a75; cursor: pointer; }
@@ -1368,3 +1368,30 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 .ht-card::-webkit-scrollbar-track, .panel.journal::-webkit-scrollbar-track, .dayresults .card::-webkit-scrollbar-track { background: #f6e3ec; border-radius: 10px; margin: 14px 0; }
 .ht-card::-webkit-scrollbar-thumb, .panel.journal::-webkit-scrollbar-thumb, .dayresults .card::-webkit-scrollbar-thumb { background: #c4528a; border-radius: 10px; border: 2px solid #f6e3ec; }
 .ht-card::-webkit-scrollbar-thumb:hover, .panel.journal::-webkit-scrollbar-thumb:hover, .dayresults .card::-webkit-scrollbar-thumb:hover { background: #a83d74; }
+
+/* the one action prompt (E / tap): a button, so it can be clicked too */
+.wd-prompt.act { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.wd-prompt.act kbd { font: 900 13px 'Trebuchet MS', sans-serif; background: #ff7fb6; color: #fff; border-radius: 7px; padding: 2px 8px; box-shadow: 0 2px 0 #c4528a; }
+.wd-prompt.act:hover { transform: translateX(-50%) translateY(-1px); }
+
+/* the small ▾ beside the music icon: opens the café radio (the icon itself mutes) */
+.musicmore { position: fixed; left: 178px; top: 22px; z-index: 32; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(42,24,48,.72); color: #fff6ee; font: 900 11px 'Trebuchet MS', sans-serif; cursor: pointer; padding: 0; }
+.musicpanel { z-index: 33 !important; }
+@media (max-width: 700px) { .musicmore { top: 14px; left: 144px; } }
+.phone .musicmore { top: 14px; left: 110px; width: 20px; height: 20px; }
+
+/* the bar's small extras: stir the drink, or enjoy it yourself when nobody's waiting */
+.bar-extras { position: fixed; right: 16px; top: 330px; z-index: 22; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.bar-extras .chip, .cakehud .slice { font: 800 14px 'Trebuchet MS', sans-serif; }
+
+/* money: the token icon and the amount, always together */
+.money { display: inline-flex; align-items: center; gap: 4px; vertical-align: middle; white-space: nowrap; }
+.money svg { flex: none; } .money b { font-weight: 800; }
+
+/* the title screen: Enter the town (under the tagline) and Tutorial (top right) */
+.title-town { margin-top: 14px; border: 0; border-radius: 16px; padding: 12px 26px; background: #ff7fb6; color: #fff; font: 900 18px 'Trebuchet MS', sans-serif; box-shadow: 0 5px 0 #c4528a; cursor: pointer; }
+.title-town:hover { transform: translateY(-1px); } .title-town:active { transform: translateY(3px); box-shadow: 0 2px 0 #c4528a; }
+.title-tutorial { position: fixed; top: 12px; right: 16px; z-index: 31; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 14px; padding: 8px 14px; background: #fff6ee; color: #5e2a75; font: 800 14px 'Trebuchet MS', sans-serif; box-shadow: 0 4px 0 #c4528a; cursor: pointer; }
+
+.dreport .faces, .journal .ic { display: inline-flex; align-items: center; gap: 4px; }
+.musicbtn { display: grid; place-items: center; padding: 0; }

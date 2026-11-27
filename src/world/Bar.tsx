@@ -1,6 +1,6 @@
 import { useGuide } from '../systems/guide'
 import { useDrawers, tickDrawers, DRAWER_OF, DRAWER_X } from '../systems/drawers'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useShop, type Pour } from '../systems/shop'
@@ -171,6 +171,13 @@ function Cup() {
   if (ml.water) layers.push({ h: ml.water * H, color: '#7a4a2c' })
   if (ml.milk) layers.push({ h: ml.milk * H, color: d.milk === 'micro' ? '#c89c70' : '#d8b48c' })
   if (ml.foam) layers.push({ h: ml.foam * H, color: d.milk === 'foamy' ? '#fffaf2' : milkC })
+  // shaken: everything but the foam blends into the drink's own colour (weighted by how much of each is in), in steps
+  const mixT = useShop((s) => s.mixT), [, rerender] = useState(0)
+  const k = mixT ? Math.min(1, Math.floor(((nowS() - mixT) / 0.9) * 6) / 6) : 0
+  useEffect(() => { if (!mixT) return; const id = setInterval(() => { rerender((n) => n + 1); if (nowS() - mixT > 1) clearInterval(id) }, 150); return () => clearInterval(id) }, [mixT])
+  if (k > 0) { const liq = layers.filter((l) => l.color !== '#fffaf2'), tot = liq.reduce((a, l) => a + l.h, 0)
+    if (tot > 0) { const mix = new THREE.Color(0, 0, 0); liq.forEach((l) => mix.add(new THREE.Color(l.color).multiplyScalar(l.h / tot)))
+      layers.forEach((l) => { if (l.color !== '#fffaf2') l.color = '#' + new THREE.Color(l.color).lerp(mix, k).getHexString() }) } }
   let y = 0.03
   const placed = layers.map((l) => { const o = { ...l, y }; y += l.h; return o })
   // what the top of the drink looks like: crema on espresso, foam on milk, a latte-art heart on micro-foam
@@ -179,7 +186,10 @@ function Cup() {
   // (all hooks above the early return: React needs the same hooks every render)
   const col = useRef<number[]>([]).current, top = useRef<THREE.Group>(null)
   if (!cup) col.length = 0 // a fresh glass starts empty
-  useFrame(() => { if (top.current) { let y = 0.03; for (let j = 0; j < placed.length; j++) y += col[j] ?? 0; top.current.position.y = y; const k = glassR(y - 0.23) / 0.166; top.current.scale.set(k, 1, k) } })
+  useFrame(() => { const o = ref.current; if (o) { const q = mixT ? (nowS() - mixT) / 0.9 : 9
+    if (q < 1) { const a = (1 - q) * (1 - q), w = nowS() * 38; o.rotation.z = Math.sin(w) * 0.16 * a; o.rotation.x = Math.cos(w * 0.8) * 0.06 * a; o.position.set(Math.sin(w) * 0.025 * a, Math.abs(Math.sin(w * 0.5)) * 0.03 * a, 0) }
+    else if (o.rotation.z !== 0 || o.position.x !== 0) { o.rotation.set(0, 0, 0); o.position.set(0, 0, 0) } }
+    if (top.current) { let y = 0.03; for (let j = 0; j < placed.length; j++) y += col[j] ?? 0; top.current.position.y = y; const k = glassR(y - 0.23) / 0.166; top.current.scale.set(k, 1, k) } })
   if (!cup) return null
   const lastT = pours.length ? pours[pours.length - 1].t0 + GO : 0
   return (

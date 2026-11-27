@@ -3,6 +3,8 @@ import { useJournal, overview } from '../systems/journal'
 import { useDay } from '../systems/day'
 import { kozens } from '../systems/money'
 import { DailyReport } from './DailyReport'
+import { Cup, Happy } from './icons'
+import { Money } from './Money'
 
 // The Café Journal (pause menu): this save's story so far. An overview, then every completed day in order;
 // pick one to re-read its report exactly as it was that evening.
@@ -37,9 +39,9 @@ export function CafeJournal({ onBack }: { onBack: () => void }) {
             {[...days].reverse().map((r) => (
               <button key={r.id} role="listitem" className="jr-row" onClick={() => setOpen(r.day)}>
                 <b>Day {r.day}</b>
-                <span>{kozens(r.revenue)}</span>
-                <span>☕ {r.served}</span>
-                <span>🙂 {r.satisfaction === null ? '—' : `${r.satisfaction}%`}</span>
+                <span><Money v={r.revenue} size={15} /></span>
+                <span className="ic"><Cup size={15} /> {r.served}</span>
+                <span className="ic"><Happy size={15} /> {r.satisfaction === null ? '—' : `${r.satisfaction}%`}</span>
                 {r.score !== null ? <em>{r.score}/100</em> : <em className="zen">recap</em>}
               </button>
             ))}

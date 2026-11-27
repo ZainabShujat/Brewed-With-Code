@@ -18,7 +18,7 @@ const CHORES: Chore[] = [
   { id: 'bye', label: 'say goodnight to a guest', how: 'say goodnight', done: 'They waved back. 👋', near: (x, z) => cafe.pool.some((c) => c.phase === 'sit' && Math.hypot(c.pos.x - x, c.pos.z - z) < 2.6) },
   { id: 'air', label: 'step outside', how: 'take a breath of night air', done: 'The lid lights look lovely from out here.', near: (_x, z) => z > 16 },
 ]
-const HOW: Record<string, string> = TOUCH ? { bye: 'walk up to a guest with 🌙 over them, then tap the button', wipe: 'stand by any table, tap the button', air: 'walk out of the front door' } : { bye: 'walk up to a guest with 🌙 over them, then press E', wipe: 'stand by any table, press E', air: 'walk out of the front door' }
+const HOW: Record<string, string> = TOUCH ? { bye: 'walk up to a guest with 🌙 over them: a pink ring shows who', wipe: 'stand by a table: a pink ring shows which', air: 'walk out of the front door' } : { bye: 'walk up to a guest with 🌙 over them: a pink ring shows who', wipe: 'stand by a table: a pink ring shows which', air: 'walk out of the front door' }
 type Wind = { on: boolean; done: string[]; say: string; sayT: number; open: boolean; wipe: { x: number; z: number; t: number } | null }
 export const useWind = create<Wind>(() => ({ on: false, done: [], say: '', sayT: 0, open: true, wipe: null }))
 
@@ -27,32 +27,24 @@ export function windDown() {
   cafe.seed(2) // a couple of regulars linger over their last cup
   useGame.getState().setMode('walk')
 }
+/** the wind-down chore you're standing at, as an action (Interact shows it; one prompt, one key, one marker) */
+export function windAct(): { label: string; run: () => void; at?: [number, number] } | null {
+  const st = useWind.getState(); if (!st.on || st.wipe) return null
+  const pl = useGame.getState().player, c = CHORES.find((c) => !st.done.includes(c.id) && c.near(pl.x, pl.z)); if (!c) return null
+  const d = (x: number, z: number) => Math.hypot(x - pl.x, z - pl.z)
+  if (c.id === 'wipe') { const [tx, tz] = TABLES.reduce((b, t) => d(t[0], t[1]) < d(b[0], b[1]) ? t : b)
+    return { label: c.how, at: [tx, tz], run: () => { sfx.tap(); useWind.setState({ wipe: { x: tx, z: tz, t: performance.now() } })
+      setTimeout(() => { const s2 = useWind.getState(); useWind.setState({ done: [...s2.done, 'wipe'], say: c.done, sayT: performance.now() }) }, 1700) } } }
+  if (c.id === 'bye') { const r = cafe.pool.filter((p) => p.phase === 'sit').sort((a, b) => d(a.pos.x, a.pos.z) - d(b.pos.x, b.pos.z))[0]
+    return { label: c.how, at: r ? [r.pos.x, r.pos.z] : undefined, run: () => { sfx.tap(); if (r) r.byeT = 3.5; const s2 = useWind.getState(); useWind.setState({ done: [...s2.done, 'bye'], say: c.done, sayT: performance.now() }) } } }
+  return { label: c.how, run: () => { sfx.tap(); const s2 = useWind.getState(); useWind.setState({ done: [...s2.done, c.id], say: c.done, sayT: performance.now() }) } }
+}
 function endWind() { useWind.setState({ on: false, wipe: null }); useDay.getState().next(); sfx.tap() }
 
 export function WindDown() {
   const w = useWind(), day = useDay((s) => s.day)
   const [, tick] = useState(0)
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 200); return () => clearInterval(id) }, [])
-  const p = useGame.getState().player
-  const here = w.on ? CHORES.find((c) => !w.done.includes(c.id) && c.near(p.x, p.z)) : undefined
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key !== 'e' && e.key !== 'E') return
-      if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'TEXTAREA') return // typing a name, not doing things
-      const st = useWind.getState(); if (!st.on) return
-      const pl = useGame.getState().player, c = CHORES.find((c) => !st.done.includes(c.id) && c.near(pl.x, pl.z)); if (!c) return
-      sfx.tap()
-      if (c.id === 'wipe') { // the cloth goes round the nearest table first, then the sparkle
-        const [tx, tz] = TABLES.reduce((b, t) => Math.hypot(t[0] - pl.x, t[1] - pl.z) < Math.hypot(b[0] - pl.x, b[1] - pl.z) ? t : b)
-        useWind.setState({ wipe: { x: tx, z: tz, t: performance.now() } })
-        setTimeout(() => { const s2 = useWind.getState(); useWind.setState({ done: [...s2.done, 'wipe'], say: c.done, sayT: performance.now() }) }, 1700)
-        return
-      }
-      if (c.id === 'bye') { const r = cafe.pool.filter((p) => p.phase === 'sit').sort((a, b) => Math.hypot(a.pos.x - pl.x, a.pos.z - pl.z) - Math.hypot(b.pos.x - pl.x, b.pos.z - pl.z))[0]; if (r) r.byeT = 3.5 }
-      useWind.setState({ done: [...st.done, c.id], say: c.done, sayT: performance.now() })
-    }
-    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k)
-  }, [])
   if (!w.on) return null
   const talking = performance.now() - w.sayT < (w.say.length > 60 ? 8000 : 4000) // long lines stay up longer
   return (
@@ -65,7 +57,6 @@ export function WindDown() {
         </>}
         <button className="wd-go" onClick={endWind}>Start Day {day + 1} →</button>
       </div>
-      {here && !w.wipe && (TOUCH ? <button className="wd-prompt touch-interact" onClick={() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'e' }))}>👆 tap to {here.how}</button> : <div className="wd-prompt">press <b>E</b> to {here.how}</div>)}
       {talking && <div className="wd-say" key={w.sayT}><b>Kozie</b>{w.say}</div>}
     </>
   )

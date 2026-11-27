@@ -10,7 +10,7 @@ import { mat } from './mats'
 const ROAD_Z = (S.padA[0] + S.padB[1]) / 2
 function Sign({ id, x }: { id: string; x: number }) {
   const a = AREAS.find((r) => r.id === id)!, ref = useRef<HTMLDivElement>(null)
-  useFrame(({ camera }) => setShown(ref.current, bubbleShows(camera, x, ROAD_Z, 30)))
+  useFrame(({ camera }) => setShown(ref.current, bubbleShows(camera, x, ROAD_Z + 4.5, 9)))
   return (
     <group position={[x, 0, ROAD_Z + 4.5]}>
       <mesh position={[0, 1.4, 0]} material={mat('#5e2a75')}><cylinderGeometry args={[0.1, 0.12, 2.8, 8]} /></mesh>

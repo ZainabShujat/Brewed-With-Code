@@ -19,6 +19,8 @@ import { registerTalker } from '../systems/murmur'
 import { WipeFx, useWind } from '../ui/WindDown'
 import { Townsperson, seatHip, type Pose } from './folk/Townsperson'
 import { folk, type FolkSpec } from './folk/specs'
+import { ActMarker } from './ActMarker'
+import { FACE_HTML } from '../ui/icons'
 
 // reels (embed) keep the old queue look: numbers over heads, everyone leaves after being served
 const EMBED = typeof location !== 'undefined' && location.search.includes('embed') && location.pathname.includes('reel')
@@ -180,9 +182,9 @@ function Body({ c }: { c: Cust }) {
     }
     if (bubble.current) {
       const o = useShop.getState().orders[c.id]; const show = !!o && idx === 0
-      const mood = c.patience > 0.6 ? '🙂' : c.patience > 0.3 ? '😐' : '😠'
+      const mood = c.patience > 0.6 ? FACE_HTML.happy : c.patience > 0.3 ? FACE_HTML.neutral : FACE_HTML.upset
       const calm = useDay.getState().day <= CALM_DAYS // no patience bar while you're learning
-      const html = show && calm ? `🙂 ${o.label}` : show ? `${mood} ${o.label}<i style="width:${Math.max(0, c.patience) * 100}%;background:${c.patience > 0.6 ? '#6ee0a0' : c.patience > 0.3 ? '#ffcf5c' : '#ff6b81'}"></i>` : ''
+      const html = show && calm ? `${FACE_HTML.happy} ${o.label}` : show ? `${mood} ${o.label}<i style="width:${Math.max(0, c.patience) * 100}%;background:${c.patience > 0.6 ? '#6ee0a0' : c.patience > 0.3 ? '#ffcf5c' : '#ff6b81'}"></i>` : ''
       if (bubble.current.dataset.h !== html) { bubble.current.innerHTML = html; bubble.current.dataset.h = html }
     }
     if (tag.current) { tag.current.textContent = idx >= 0 ? (c.hurry ? '⚡' : '') + String(idx + 1) : ''; tag.current.style.opacity = EMBED && idx >= 0 ? '1' : '0' }
@@ -222,7 +224,7 @@ export function Customers() {
     const front = cafe.line.peek()
     if (front && front.phase === 'line' && cafe._serveT > cafe.serveEvery) { cafe._serveT = 0; cafe.serve() }
   })
-  return <group>{pool.map((c) => <Body key={c.id} c={c} />)}<WipeFx /><DirtyCups /><DoorSign /></group>
+  return <group>{pool.map((c) => <Body key={c.id} c={c} />)}<WipeFx /><DirtyCups /><DoorSign />{!EMBED && <ActMarker />}</group>
 }
 
 // the cups guests left behind, on the tables

@@ -4,6 +4,8 @@ import { useGame } from '../systems/store'
 import { cafe } from '../world/Customers'
 import type { Drink } from '../data/recipes'
 import { kozens } from '../systems/money'
+import { Happy, Neutral, Upset } from './icons'
+import { Money } from './Money'
 
 // What's in the cup, in words
 function describe(d: Drink) {
@@ -52,7 +54,7 @@ export function ShopHud() {
         <div className="tk-h" style={{ marginTop: 8 }}>your cup</div>
         <div className="tk-cup">{shop.cup ? describe(d) : '—'}</div>
       </div>
-      <div className="coins">{kozens(shop.coins)} · served {shop.served}</div>
+      <div className="coins"><Money v={shop.coins} /> · served {shop.served}</div>
       {mode === 'pov' && (
         <div className="tray">
           {!shop.cup ? (
@@ -87,7 +89,7 @@ export function ShopHud() {
         </div>
       )}
       {fresh && shop.last && (
-        <div className="result">{shop.last.mood} {shop.last.pct}% · +{kozens(shop.last.coins)}{shop.last.misses.length ? <small>wanted: {shop.last.misses.join(', ')}</small> : <small>perfect!</small>}</div>
+        <div className="result">{shop.last.pct >= 75 ? <Happy size={20} /> : shop.last.pct >= 50 ? <Neutral size={20} /> : <Upset size={20} />} {shop.last.pct}% · <Money v={shop.last.coins} sign />{shop.last.misses.length ? <small>wanted: {shop.last.misses.join(', ')}</small> : <small>perfect!</small>}</div>
       )}
       {mode !== 'pov' && <button className="openbtn small" onClick={() => setMode('pov')}>back behind the bar</button>}
     </>

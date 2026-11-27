@@ -13,6 +13,8 @@ import { todaysTargets } from '../systems/classic/store'
 import { useJournal, buildRecord } from '../systems/journal'
 import { currentMode } from '../systems/modes'
 import { DailyReport } from './DailyReport'
+import { Money } from './Money'
+import { Star } from './icons'
 
 // Top-centre day clock while the café is open, the "open for the day" button, and the results card.
 export function DayHud() {
@@ -29,7 +31,7 @@ export function DayHud() {
     <div className="dayopen">
       <div className="dayopen-top">
         <span className="dayno">Day {d.day}</span>
-        <span className="daybank">{kozens(d.bank)} saved · ⭐ {d.stars}</span>
+        <span className="daybank"><Money v={d.bank} /> saved · <Star size={15} /> {d.stars}</span>
       </div>
       {false && navDone && !nearDoor && <div className="dayhint">
         🪧 the café is closed · {TOUCH ? 'walk to door & tap sign to OPEN' : <span>walk to the door and press <b>E</b> to flip the sign to OPEN</span>}

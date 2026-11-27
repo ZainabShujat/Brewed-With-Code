@@ -19,6 +19,11 @@ export type Texture = Exclude<Drink['milk'], 'none'>
 // the milk pitcher (made by hand): what's in it, where it sits, and how long it's been steamed
 export type Pitcher = { milk: number; foam: number; type: MilkType; at: 'home' | 'wand'; stretch: number }
 
+/** how many different liquids are in the glass (shaking to mix only makes sense with two or more) */
+const kinds = (ml: Contents) => [ml.espresso, ml.choc, ml.water, ml.milk].filter((v) => v > 0.5).length
+/** you can shake the glass once there are two liquids in, before any topping, and only once */
+export const canMix = (s: { cup: boolean; ml: Contents; drink: Drink; mixT: number }) => s.cup && !s.mixT && s.drink.topping === 'none' && kinds(s.ml) >= 2
+const ENJOY = ['mmm, lovely', 'that hit the spot', 'a perfect little break', 'the barista deserves one too']
 type Shop = {
   open: boolean                  // café mode on: customers arrive and need serving
   orders: Record<number, Order>  // customer id → their order
@@ -60,6 +65,9 @@ type Shop = {
   hint: string                        // why the last action did nothing (shown on the recipe card)
   filling: boolean                    // holding a milk bottle over the pitcher
   cheer: { text: string; t: number; good: boolean } | null // a sweet-spot release: a ding and a little "spot on"
+  mixT: number                       // when the glass was shaken (0 = not yet): the layers blend into one colour; foam stays on top
+  mix: () => void                    // shake the glass: optional, purely visual, never scored; only before a topping goes on
+  enjoy: () => void                  // nobody waiting for this drink: drink it yourself (no pay; Zen, or before opening)
   shake: number                       // seconds of shaking a topping onto this glass (how much lands)
   grains: [number, number][]          // where each grain landed on the drink (glass space, within r 0.15)
   shakeAt: [number, number]           // where the shaker's mouth is over the glass right now (glass space)
@@ -77,7 +85,7 @@ export const textureOf = (stretch: number): Texture => (stretch < 1.0 ? 'micro' 
 const foamFrac = (t: Texture) => (t === 'micro' ? 0.06 : t === 'steamed' ? 0.12 : 0.45)
 // the Drink fields follow from what's really in the glass
 const derive = (d: Drink, c: Contents, texture: Texture | null): Drink => ({ ...d, shots: Math.round(c.espresso / SHOT_ML), chocolate: c.choc > 0, water: c.water > 0, milk: c.milk + c.foam > 15 ? texture ?? 'steamed' : 'none' })
-const fresh = () => ({ ml: { ...NO_CONTENTS }, spilled: false, texture: null as Texture | null, shake: 0, grains: [] as [number, number][], shakeAt: [0, 0] as [number, number] })
+const fresh = () => ({ ml: { ...NO_CONTENTS }, spilled: false, texture: null as Texture | null, shake: 0, grains: [] as [number, number][], shakeAt: [0, 0] as [number, number], mixT: 0 })
 const pour = (kind: Pour['kind'], color: string, tag?: string): Pour => ({ kind, t0: now(), color, tag })
 
 // a glass counts as full at 95% (just under the rim): milk and water stop pouring there
@@ -111,6 +119,9 @@ export const useShop = create<Shop>((set, get) => ({
     if (!(t === 'whipped' ? P().use('cream', USE.whipCream) : P().use(t as 'cocoa', USE.topping[t] ?? 3))) return
     set({ shake: 0.7, drink: { ...s.drink, topping: t }, menu: null, pours: [...s.pours, pour(t === 'whipped' ? 'whip' : 'sprinkle', t === 'cocoa' ? '#5b2e1c' : t === 'cinnamon' ? '#b0602a' : '#ff7fb6', t)] }) },
   trash: () => { glass++; pending = 0; set({ cup: false, drink: { ...EMPTY }, ...fresh() }) },
+  mix: () => { const s = get(); if (!canMix(s)) return; set({ mixT: now(), hint: '' }) },
+  enjoy: () => { const s = get(); if (!s.cup || filled(s.ml) < 10) return
+    glass++; pending = 0; set({ cup: false, drink: { ...EMPTY }, ...fresh(), hint: '', cheer: { text: ENJOY[Math.floor(now()) % ENJOY.length], t: now(), good: true } }) },
   serve: () => {
     const s = get(), front = cafe.line.peek()
     if (!s.cup) return
