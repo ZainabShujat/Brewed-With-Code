@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { hourNow, setHour, useClock } from './clock'
+import { toRose } from './money'
 
 // ── The game loop: a café "day" ───────────────────────────────────────────────────────────
 // Open the doors → customers arrive for DAY_LEN seconds → doors close → results → next day.
@@ -60,10 +61,10 @@ export const useDay = create<DayState>((set, get) => ({
     const s = get(); if (s.phase !== 'closing') return
     {
       const t = s.today, stars = Math.min(3, Math.round(((t.perfect + 0.5) / Math.max(1, t.served + t.walkouts)) * 3))
-      set({ phase: 'results', bank: s.bank + t.coins + t.tips, best: Math.max(s.best, t.coins + t.tips), stars: s.stars + stars }); get().save()
+      set({ phase: 'results', bank: toRose(s.bank + t.coins + t.tips), best: toRose(Math.max(s.best, t.coins + t.tips)), stars: s.stars + stars }); get().save()
     }
   },
-  record: (k, n = 1) => set((s) => ({ today: { ...s.today, [k]: s.today[k] + n } })),
+  record: (k, n = 1) => set((s) => ({ today: { ...s.today, [k]: toRose(s.today[k] + n) } })), // money to the rose; counts stay whole
   next: () => { set((s) => ({ day: s.day + 1, phase: 'idle', left: DAY_LEN, today: { ...ZERO } })); get().save() },
   save: () => { const { day, bank, best, unlocks, stars } = get(); try { localStorage.setItem(KEY, JSON.stringify({ day, bank, best, unlocks, stars })) } catch { /* private mode */ } },
 }))

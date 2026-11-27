@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { SLOT_IDS, summary, newGame, switchTo, deleteSlot, listSlots, latest, type Mode, type SlotId, type Summary } from '../systems/saves'
 import { sfx } from '../systems/sound'
 import { DIFFICULTY_KEY, type Difficulty } from '../systems/modes'
+import { amount } from '../systems/money'
 
 // S1: New Game (pick an empty slot → Story or Zen) and Load Game (all three slots), in the game's own menu style.
 // Every change of playthrough reloads the page, so each system starts clean from the slot's own data;
@@ -36,7 +37,7 @@ function SlotCard({ s, n, children, onClick, pick }: { s: Summary | null; n: Slo
       {s ? <>
         <div className="slot-name">{s.name || 'Kozie'}</div>
         <div className={`slot-mode ${s.meta.mode ?? 'none'}`}>{modeLabel(s.meta.mode)}</div>
-        {s.ok ? <div className="slot-prog">Day {s.day} · <Coin size={13} /> {s.bank} · <Star size={13} /> {s.stars}</div> : <div className="slot-prog bad">This save can't be read</div>}
+        {s.ok ? <div className="slot-prog">Day {s.day} · <Coin size={13} /> {amount(s.bank)} · <Star size={13} /> {s.stars}</div> : <div className="slot-prog bad">This save can't be read</div>}
         <div className="slot-dates">started {date(s.meta.created)}<br />played {date(s.meta.lastPlayed)}</div>
       </> : <div className="slot-free">Empty slot</div>}
       <div className="slot-btns">{children}</div>

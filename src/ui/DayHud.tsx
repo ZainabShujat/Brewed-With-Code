@@ -8,6 +8,7 @@ import { useTutorial } from '../systems/tutorial'
 import { windDown, useWind } from './WindDown'
 import { useNavTut } from './NavTutorial'
 import { TOUCH } from '../systems/CameraRig'
+import { kozens } from '../systems/money'
 
 // Top-centre day clock while the café is open, the "open for the day" button, and the results card.
 export function DayHud() {
@@ -24,7 +25,7 @@ export function DayHud() {
     <div className="dayopen">
       <div className="dayopen-top">
         <span className="dayno">Day {d.day}</span>
-        <span className="daybank">💰 {d.bank} saved · ⭐ {d.stars}</span>
+        <span className="daybank">{kozens(d.bank)} saved · ⭐ {d.stars}</span>
       </div>
       {false && navDone && !nearDoor && <div className="dayhint">
         🪧 the café is closed · {TOUCH ? 'walk to door & tap sign to OPEN' : <span>walk to the door and press <b>E</b> to flip the sign to OPEN</span>}
@@ -46,11 +47,11 @@ export function DayHud() {
             <div><span>Cakes made</span><b>{t.cakes}</b></div>
             <div><span>Perfect orders</span><b>{t.perfect}</b></div>
             <div><span>Walked out</span><b>{t.walkouts}</b></div>
-            <div><span>Earned</span><b>💰 {t.coins}</b></div>
-            <div><span>Tips</span><b>💰 {t.tips}</b></div>
-            <div className="tot"><span>Today</span><b>💰 {total}</b></div>
+            <div><span>Earned</span><b>{kozens(t.coins)}</b></div>
+            <div><span>Tips</span><b>{kozens(t.tips)}</b></div>
+            <div className="tot"><span>Today</span><b>{kozens(total)}</b></div>
           </div>
-          <div className="bank">Saved so far: 💰 {d.bank} · best day 💰 {d.best}</div>
+          <div className="bank">Saved so far: {kozens(d.bank)} · best day {kozens(d.best)}</div>
           <div className="dr-btns"><button className="brew-go wd-btn" onClick={() => { windDown(); sfx.tap() }}>🌙 Wind down</button><button className="brew-go" onClick={() => { d.next(); sfx.tap() }}>Next day →</button></div>
         </div>
       </div>

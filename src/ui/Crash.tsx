@@ -33,7 +33,7 @@ export class CrashGuard extends Component<{ children: ReactNode }, { err: string
       <div className="crash">
         <div className="card">
           <div className="h">Oops, the café tripped over ☕</div>
-          <p>Something went wrong. Your coins and days are saved.</p>
+          <p>Something went wrong. Your Kozens and days are saved.</p>
           <button className="brew-go" onClick={() => location.reload()}>Reload the café</button>
           <small>{this.state.err}</small>
         </div>

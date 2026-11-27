@@ -24,7 +24,7 @@ test('bulk is locked until level 3, cheaper per unit once unlocked; no coins, no
   useDay.setState({ stars: 12 }); assert.equal(levelFromStars(12), 3)
   assert.equal(Pn().buy('flour', 'bulk'), '')
   assert.ok(packPrice('flour', 'bulk') / packAmount('flour', 'bulk') < packPrice('flour', 'regular') / packAmount('flour', 'regular'))
-  useDay.setState({ bank: 0 }); assert.match(Pn().buy('flour', 'regular'), /coins/)
+  useDay.setState({ bank: 0 }); assert.match(Pn().buy('flour', 'regular'), /Kozens/)
 })
 test('a shot uses 18 g of beans; an empty pantry stops the shot and says where to buy', () => {
   fresh(); useShop.setState({ shotGlass: 0 })

@@ -11,6 +11,7 @@ import { cakeSvg } from './cakeSvg'
 import type { Cake } from '../systems/cake'
 import { IngIcon, STATION_ICON, Cup, CakeIcon, Croissant, Coin, Clock, Lock, Tick, Info, Close, Back, Book } from './icons'
 import { TOUCH } from '../systems/CameraRig'
+import { amount } from '../systems/money'
 
 // Today's Menu (before opening) and the Recipe Book (any time). Both read data/menu.ts: one recipe source.
 // Products are drawn (the game's own drink / cake pictures), ingredients and stations are illustrated: no emoji.
@@ -46,7 +47,7 @@ export function RecipeView({ m }: { m: MenuItem }) {
   return (
     <div className="rv">
       <div className="rv-h"><Pic m={m} w={TOUCH ? 64 : 96} /><div><b>{m.name}</b><span>{m.about}</span>
-        <span className="rv-meta"><Coin size={14} />{m.price}<Clock size={14} />~{m.minutes} min{m.stations.map((s) => { const I = STATION_ICON[s]; return <em key={s}><I size={15} />{STATION_NAME[s]}</em> })}</span></div></div>
+        <span className="rv-meta"><Coin size={14} />{amount(m.price)}<Clock size={14} />~{m.minutes} min{m.stations.map((s) => { const I = STATION_ICON[s]; return <em key={s}><I size={15} />{STATION_NAME[s]}</em> })}</span></div></div>
       <div className="rv-cols">
         <div className="rv-ing">
           <div className="rv-sub">Ingredients</div>
@@ -87,7 +88,7 @@ export function TodaysMenu() {
                   <div key={m.id} className={`tm-item ${on ? 'on' : ''} ${can ? '' : 'locked'}`} data-item={m.id}>
                     <button className="tm-pick" disabled={!can} onClick={() => { sfx.tap(); t.toggle(m.id) }} aria-pressed={on}>
                       <Pic m={m} w={TOUCH ? 34 : 44} />
-                      <span className="tm-name">{m.name}<small><Coin size={11} />{m.price}</small></span>
+                      <span className="tm-name">{m.name}<small><Coin size={11} />{amount(m.price)}</small></span>
                       <span className="tm-tick">{on ? <Tick size={20} /> : null}</span>
                     </button>
                     <div className="tm-row"><Status m={m} /><button className="tm-peek" onClick={() => setPeek(m.id)} aria-label={`${m.name} recipe`}><Info size={18} /></button></div>

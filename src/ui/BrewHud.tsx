@@ -4,6 +4,7 @@ import { cafe } from '../world/Customers'
 import { loop, sfx } from '../systems/sound'
 import type { Milk, MilkType } from '../data/recipes'
 import { drinkSvg } from './drinkSvg'
+import { kozens } from '../systems/money'
 
 // ── The coffee bar as a sequence of short, skill-based steps (Papa's-style stations) ─────────
 // Grind → Pull the shot → Extras → Steam the milk → Pour → Top → Serve.
@@ -112,7 +113,7 @@ export function BrewHud() {
           : <div className="tk-note">{cafe.line.size ? 'customer walking up…' : 'waiting for customers…'}</div>}
         {step !== 'start' && <div className="tk-steps">{STEPS.map((s) => <span key={s} className={s === step ? 'on' : score[s] !== undefined ? 'done' : ''}>{LABEL[s]}{score[s] !== undefined ? ' ' + '★'.repeat(score[s]!) : ''}</span>)}</div>}
       </div>
-      <div className="coins">💰 {shop.coins} · served {shop.served}</div>
+      <div className="coins">{kozens(shop.coins)} · served {shop.served}</div>
       {fresh && <div className="brewpop" key={pop!.t}>{pop!.text}</div>}
 
       <div className="brew">

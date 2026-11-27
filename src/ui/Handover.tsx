@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useCake } from '../systems/cake'
 import { cakeSvg } from './cakeSvg'
 import { Coin } from './icons'
+import { amount } from '../systems/money'
 
 // Box and hand over (27 Nov): every boxed cake gets its moment. The cake you made sits in the middle, a pink box
 // drops over it, a ribbon ties itself, sparkles pop, and the customer says something back, with the coins you earned.
@@ -25,7 +26,7 @@ export function Handover() {
         {[0, 1, 2, 3, 4, 5].map((i) => <i key={i} className={'ho-spark s' + i}>✦</i>)}
       </div>
       <div className="ho-say">“{pick(last.pct, last.t)}”</div>
-      <div className="ho-coins"><Coin size={22} /> +{last.coins}{last.pct === 100 ? ' · perfect!' : ` · ${last.pct}%`}</div>
+      <div className="ho-coins"><Coin size={22} /> +{amount(last.coins)}{last.pct === 100 ? ' · perfect!' : ` · ${last.pct}%`}</div>
     </div>
   )
 }

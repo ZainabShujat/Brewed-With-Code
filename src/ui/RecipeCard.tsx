@@ -7,6 +7,7 @@ import { nextStep, orderSteps, STEP_LABEL } from '../systems/targets'
 import { useTutorial } from '../systems/tutorial'
 import { hoverTip } from '../systems/drag'
 import { useGuide } from '../systems/guide'
+import { kozens } from '../systems/money'
 
 // The coffee bar's HUD for making drinks by hand: the order ticket, a live recipe card that ticks itself off as you
 // work, a hint for what to do next, and the result when you serve. No meters: the objects are the meters
@@ -57,7 +58,7 @@ export function RecipeCard() {
           </div>
         )}
       </div>
-      <div className="coins">💰 {s.coins} · served {s.served}</div>
+      <div className="coins">{kozens(s.coins)} · served {s.served}</div>
       {!tutOn && <button className="guidetoggle" onClick={guide.toggle} title="step-by-step help at the bar">🎓 guide {guide.on ? 'on' : 'off'}</button>}{/* from the 3rd order (after Kozie's two), guidance is optional */}
       <div className={'brew-next' + (ready ? ' ready' : '')} style={!tutOn && !guide.on ? { display: 'none' } : undefined}>
         {at >= 0 && <div className="stepbar"><b style={{ width: `${(at / Math.max(1, steps.length - 1)) * 100}%` }} /></div>}

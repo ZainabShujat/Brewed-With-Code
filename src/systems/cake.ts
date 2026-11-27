@@ -4,6 +4,7 @@ import { useDay } from './day'
 import { usePantry } from './pantry'
 import { useKitchen } from './kitchen'
 import { USE, type IngredientId } from '../data/ingredients'
+import { toRose } from './money'
 const use = (items: [IngredientId, number][]) => usePantry.getState().useAll(items)
 
 // The cake bench: stack sponges, fill, frost, pipe rosettes, top, box. Every step is data,
@@ -119,7 +120,7 @@ export const useCake = create<CakeState>((set, get) => ({
   box: () => { const s = get(); if (!s.cake.layers.length) return
     useLearned.getState().mark('cake')
     const r0 = scoreCake(s.cake, s.order.want), r = { ...r0, pct: Math.max(0, r0.pct - s.peeks * 5) } // each peek at the order costs a little
-    const coins = Math.round(12 * r.pct / 100) + (r.pct === 100 ? 4 : 0)
+    const coins = toRose(12 * r.pct / 100 + (r.pct === 100 ? 4 : 0)) // paid to the rose
     useDay.getState().record('cakes'); useDay.getState().record('coins', coins); if (r.pct === 100) useDay.getState().record('perfect')
     set({ coins: s.coins + coins, last: { ...r, coins, t: now(), cake: s.cake }, cake: { ...EMPTY }, t: {}, order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }) },
   reset: () => set({ cake: { ...EMPTY }, t: {} }),

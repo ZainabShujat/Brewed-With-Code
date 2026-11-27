@@ -7,6 +7,7 @@ import { cafe } from '../world/Customers'
 import { useDay } from './day'
 import { usePantry } from './pantry'
 import { USE, milkId } from '../data/ingredients'
+import { toRose } from './money'
 const P = () => usePantry.getState()
 
 // The café's gameplay state: who ordered what, what's in the cup right now, coins, and the last result.
@@ -118,7 +119,7 @@ export const useShop = create<Shop>((set, get) => ({
     // right order = full price; craft (shot volume, fill level, no spills) and speed earn the tip
     const cr = craftScore(s.ml, s.drink.size, order.want.shots, s.spilled, order.want.milk !== 'none' || order.want.water)
     const tip = r.pct === 100 ? 1 + Math.round(front.patience * 2 + cr * 3) : r.pct >= 75 ? Math.round(front.patience * 2 + cr) : 0
-    const coins = Math.round((order.recipe?.price ?? 5) * r.pct / 100) + tip
+    const coins = toRose((order.recipe?.price ?? 5) * r.pct / 100 + tip) // paid to the rose
     const D = useDay.getState(); D.record('served'); D.record('coins', coins - tip); D.record('tips', tip); if (r.pct === 100) D.record('perfect')
     const mood = r.pct === 100 ? '😍' : r.pct >= 75 ? '🙂' : r.pct >= 50 ? '😐' : '😤'
     const orders = { ...s.orders }; delete orders[front.id]
@@ -126,7 +127,7 @@ export const useShop = create<Shop>((set, get) => ({
     cafe.serve() // dequeue: the front of the line leaves first
     useTutorial.getState().next() // Kozie's tutorial moves on to the next lesson
     useLearned.getState().mark('bar')
-    set({ cup: false, drink: { ...EMPTY }, ...fresh(), hint: '', coins: s.coins + coins, served: s.served + 1, orders, last: { ...r, coins, mood, t: now(), craft: cr, tip, stations: stationStars(s.drink, order.want, s.ml, s.grains, front.patience) } })
+    set({ cup: false, drink: { ...EMPTY }, ...fresh(), hint: '', coins: toRose(s.coins + coins), served: s.served + 1, orders, last: { ...r, coins, mood, t: now(), craft: cr, tip, stations: stationStars(s.drink, order.want, s.ml, s.grains, front.patience) } })
   },
   // ── made by hand ──
   shakeTick: (t, dt) => { const s = get(); if (!s.cup) return; const shake = s.shake + dt

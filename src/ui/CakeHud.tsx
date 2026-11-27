@@ -6,6 +6,7 @@ import { useGame } from '../systems/store'
 import { cakeSvg } from './cakeSvg'
 import { machine, STEP_NO } from '../world/CakeMachine'
 import { Sprinkles, Cherry, Strawberry, Candle, Coin } from './icons'
+import { amount } from '../systems/money'
 
 // The cake machine's panel (21 Nov, readability pass): the order as a picture + a short checklist with colour swatches,
 // and a bottom bar that always says the ONE next thing to do: roll the cake to a dispenser, or tap a choice on it.
@@ -67,7 +68,7 @@ export function CakeHud() {
       </div>
       {why && <div className="cheer off" key={k.why!.t}>{why}</div>}
       {!why && yay && <div className="cheer" key={k.yay!.t}>{yay}</div>}
-      {fresh && k.last && <div className="result">{k.last.pct === 100 ? 'Perfect cake!' : `${k.last.pct}%`} · <Coin size={16} /> +{k.last.coins}{k.last.misses.length ? <small>wanted: {k.last.misses.join(', ')}</small> : null}</div>}
+      {fresh && k.last && <div className="result">{k.last.pct === 100 ? 'Perfect cake!' : `${k.last.pct}%`} · <Coin size={16} /> +{amount(k.last.coins)}{k.last.misses.length ? <small>wanted: {k.last.misses.join(', ')}</small> : null}</div>}
     </>
   )
 }

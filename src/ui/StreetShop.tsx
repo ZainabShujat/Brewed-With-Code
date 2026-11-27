@@ -7,9 +7,10 @@ import { SHOPS, type Shop } from '../world/streetLayout'
 import { KEEPERS } from '../data/shopkeepers'
 import { keeperPos, KEEPER_SHOPS } from '../world/Keepers'
 import { INGREDIENTS, PACKS, packAmount, packPrice, fmt, type IngredientId, type PackKind } from '../data/ingredients'
+import { kozens } from '../systems/money'
 
 // Walk up to an ingredient shop's door on the street: a prompt appears; press F (or tap it) to go in.
-// Inside: what this shop sells, how much you have, and the packs you can buy with coins from your bank.
+// Inside: what this shop sells, how much you have, and the packs you can buy with Kozens from your bank.
 // Bigger packs (bulk, wholesale) are cheaper per gram and unlock as the café levels up.
 void SHOPS
 // who's close enough to talk to: a shopkeeper within reach (across the counter, or by their door)
@@ -57,7 +58,7 @@ function ShopCounter({ shop, close }: { shop: Shop; close: () => void }) {
     <div className="shop-counter" onPointerDown={(e) => e.stopPropagation()}>
       <div className="sc-head">
         <div><span className="sc-icon">{shop.icon}</span><b>{shop.name}</b><small className="sc-keeper"> · {KEEPERS[shop.kind]?.name} at the counter</small></div>
-        <div className="sc-bank">🏦 {Math.floor(bank)} coins · café level {level}</div>
+        <div className="sc-bank">🏦 {kozens(bank)} · café level {level}</div>
         <button className="sc-x" onClick={close} title="leave the shop (Esc)">✕</button>
       </div>
       <div className="sc-list">
@@ -70,7 +71,7 @@ function ShopCounter({ shop, close }: { shop: Shop; close: () => void }) {
                   return (
                     <button key={k} className={'sc-pack' + (locked ? ' locked' : '')} disabled={locked || bank < price} onClick={() => buy(id, k)}
                       title={locked ? `unlocks at café level ${PACKS[k].level}` : `${PACKS[k].label}${PACKS[k].discount ? ` (${Math.round(PACKS[k].discount * 100)}% off)` : ''}`}>
-                      <i>{PACKS[k].label}</i><b>{fmt(id, packAmount(id, k))}</b><em>{locked ? `🔒 lv ${PACKS[k].level}` : `${price} 💰`}</em>
+                      <i>{PACKS[k].label}</i><b>{fmt(id, packAmount(id, k))}</b><em>{locked ? `🔒 lv ${PACKS[k].level}` : kozens(price)}</em>
                     </button>)
                 })}
               </div>

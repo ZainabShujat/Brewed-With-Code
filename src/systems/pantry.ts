@@ -49,7 +49,7 @@ export const usePantry = create<Pantry>((set, get) => ({
     const lvl = get().level(), need = PACKS[kind].level
     if (lvl < need) return `unlocks at level ${need}`
     const cost = packPrice(id, kind), D = useDay.getState()
-    if (D.bank < cost) return 'not enough coins in the bank'
+    if (D.bank < cost) return 'not enough Kozens in the bank'
     useDay.setState({ bank: D.bank - cost }); D.save()
     set((s) => ({ stock: { ...s.stock, [id]: s.stock[id] + packAmount(id, kind) }, note: { text: `+${fmt(id, packAmount(id, kind))} ${INGREDIENTS[id].label}`, t: now() } }))
     get().save(); return ''
