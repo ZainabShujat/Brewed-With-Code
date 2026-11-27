@@ -38,6 +38,7 @@ export const PROGRESS_KEYS = [
   'bwc.difficulty', // Zen difficulty (systems/modes.ts)
   'bwc.classic', // Classic Mode: today's frozen targets, the Day 3 notice (systems/classic/store.ts)
   'bwc.session', // today, mid-day: open/closed, time left, today's tally (systems/session.ts)
+  'bwc.journal', // the Café Journal: one snapshot per completed day (systems/journal.ts)
 ] as const
 
 const INDEX = 'bwc.slots', SLOT = (n: SlotId) => `bwc.slot.${n}`, SLOT_BAK = (n: SlotId) => `bwc.backup.slot.${n}`

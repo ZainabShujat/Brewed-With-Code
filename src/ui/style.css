@@ -217,6 +217,20 @@ html, body { overscroll-behavior: none; }
 .dayresults .dayscore { margin: 12px 0 0; display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .dayresults .dayscore b { font: 900 34px 'Trebuchet MS', sans-serif; color: #c4528a; } .dayresults .dayscore b small { font-size: 16px; color: #8a5a9a; }
 .dayresults .dayscore span { font-size: 13px; font-weight: 700; opacity: .85; }
+/* the Daily Report (results card + Café Journal) */
+.dreport { text-align: left; }
+.dreport .dr-story { margin: 4px 0 10px; font-weight: 700; line-height: 1.4; text-align: center; color: #6d3a80; }
+.dreport .dayscore { margin: 0 0 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.dreport .dayscore b { font: 900 34px 'Trebuchet MS', sans-serif; color: #c4528a; } .dreport .dayscore b small { font-size: 16px; color: #8a5a9a; }
+.dreport .dayscore span { font-size: 13px; font-weight: 700; opacity: .85; text-align: center; }
+.dreport .dr-targets { display: grid; gap: 4px; margin: 0 0 8px; padding: 8px 10px; background: #fde9f1; border-radius: 14px; }
+.dreport .dr-targets div { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 6px; font-weight: 700; }
+.dreport .dr-targets b small, .dreport .rows b small, .dreport .rows span small { font-weight: 600; opacity: .7; }
+.dreport .dr-tick { width: 20px; height: 20px; border-radius: 50%; background: #e8cfe0; color: #8a5a9a; display: grid; place-items: center; font-style: normal; font-size: 12px; }
+.dreport .dr-tick.ok { background: #6ee0a0; color: #1f5a3a; }
+.dreport .rows div { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; padding: 4px 2px; border-bottom: 1px dashed #e8cfe0; }
+.dayresults .dr-sub { margin: 2px 0 8px; font-weight: 700; opacity: .75; }
+.dayresults .card { max-height: calc(100vh - 32px); overflow-y: auto; }
 
 .sizetag { background: rgba(42,24,48,.8); color: #fff6ee; border-radius: 8px; padding: 1px 7px; font: 900 12px 'Trebuchet MS', sans-serif; }
 
@@ -1334,3 +1348,16 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 .day3notice ul { margin: 0 0 16px; padding-left: 20px; display: grid; gap: 6px; line-height: 1.4; }
 .modes button.soon { opacity: .55; cursor: not-allowed; }
 .soon-tag { margin-left: 8px; font: 800 11px 'Trebuchet MS', sans-serif; font-style: normal; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: #f3dcff; color: #6b3fb0; vertical-align: middle; }
+
+/* the Café Journal (pause menu) */
+.panel.journal { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; }
+.journal .jr-over { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; margin: 6px 0 12px; }
+.journal .jr-over div { background: #fff6ee; color: #5e2a75; border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; }
+.journal .jr-over span { font-size: 12px; font-weight: 700; opacity: .7; } .journal .jr-over b { font-size: 16px; }
+.journal .jr-list { display: grid; gap: 6px; margin-bottom: 12px; }
+.journal .jr-row { display: grid; grid-template-columns: 70px 1fr auto auto auto; gap: 10px; align-items: center; text-align: left; background: #fff6ee; color: #5e2a75; border-radius: 14px; padding: 10px 12px; font-weight: 700; }
+.journal .jr-row em { font-style: normal; color: #c4528a; font-weight: 900; } .journal .jr-row em.zen { color: #8a5a9a; font-weight: 700; }
+.journal .jr-empty { opacity: .8; }
+.journal .jr-when { text-align: center; opacity: .7; margin: -4px 0 8px; }
+.journal .jr-report { background: #fff6ee; color: #5e2a75; border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+@media (max-width: 520px) { .journal .jr-row { grid-template-columns: 1fr auto auto; } .journal .jr-row span:nth-of-type(2), .journal .jr-row span:nth-of-type(3) { display: none; } }

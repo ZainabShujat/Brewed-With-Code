@@ -18,9 +18,10 @@ import { useTodayMenu } from '../systems/todaymenu'
 import { resumeSession } from '../systems/session'
 import { NewGame, LoadGame, continueGame, takeBoot, modeLabel } from './SaveMenu'
 import { latest, listSlots } from '../systems/saves'
+import { CafeJournal } from './CafeJournal'
 
 // ── The game's front end: title screen → main menu → play, with a pause menu (Esc) ──────────
-export type Screen = 'title' | 'main' | 'howto' | 'settings' | 'credits' | 'playing' | 'paused' | 'creator' | 'newgame' | 'load'
+export type Screen = 'title' | 'main' | 'howto' | 'settings' | 'credits' | 'playing' | 'paused' | 'creator' | 'newgame' | 'load' | 'journal'
 
 const load = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const save = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
@@ -125,6 +126,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           <div className="row">
             <button onClick={() => setScreen('creator')}>Your character</button>
             <button onClick={() => setScreen('howto')}>How to play</button>
+            <button data-act="journal" onClick={() => setScreen('journal')}>📔 Café Journal</button>
             <button data-act="book" onClick={() => useBook.getState().show()}>📖 Recipe Book</button>
             <button data-act="todaymenu" onClick={() => useTodayMenu.getState().ask(() => {})}>🗒 Today's Menu</button>
             <button onClick={() => setScreen('settings')}>Settings</button>
@@ -133,6 +135,8 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           </div>
         </div>
       )}
+
+      {screen === 'journal' && <CafeJournal onBack={() => setScreen('paused')} />}
 
       {screen === 'settings' && (
         <div className="panel text">
