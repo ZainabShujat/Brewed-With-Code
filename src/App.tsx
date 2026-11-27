@@ -135,6 +135,7 @@ function startLoop(s: { advance: (t: number) => void }) {
 // Phones drop the 3D canvas when they run short of memory ('WebGL context lost'): the scene goes white under the HUD.
 // Save what we can, say so kindly, and reload the café (progress lives in storage).
 function watchContext(c: HTMLCanvasElement) {
+  if (/embed|snap/.test(location.search)) return // reels / captures: never reload under the recorder (it lost the scene mid-render, 27 Nov)
   c.addEventListener('webglcontextlost', (e) => {
     e.preventDefault()
     try { useDayCtx.getState().save(); usePantryCtx.getState().save() } catch { /* best effort */ }
