@@ -11,7 +11,7 @@ import { PaperAccessory, MallowAccessory } from './accessories'
 // in one of 5 colourways, with their own face. Walks (paper waddles, marshmallows bounce), waits (looks around),
 // or sits (hips on the seat). `seatHip` tells a chair how high this body's hips are.
 
-export type Pose = 'walk' | 'wait' | 'sit'
+export type Pose = 'walk' | 'wait' | 'sit' | 'stand' // stand = wait without the idle sway (reel stills)
 const ink = mat('#2a1830', { rough: 0.6 }), cream = mat('#f6ecd6', { rough: 0.9 }), steel = mat('#b8b8c4', { rough: 0.25 })
 const rbox = (w: number, h: number, d: number, r: number) => new RoundedBoxGeometry(w, h, d, 3, r)
 const texCache = new Map<string, THREE.Texture>()
@@ -169,6 +169,7 @@ export function Townsperson({ spec, pose = 'wait', phase = 0, getPose }: { spec:
       g.position.y = b * 0.08; g.scale.set(1 + q - b * q, 1 - q + b * q + (sit ? -0.05 : 0), 1 + q - b * q) }
     else { g.rotation.z = walk ? sw * 0.08 : Math.sin(t * 1.5) * 0.02; g.position.y = walk ? Math.abs(sw) * 0.03 : 0 }
     g.rotation.y = p === 'wait' ? Math.sin(t * 0.6) * 0.45 : 0
+    if (p === 'stand') { g.rotation.z = 0; g.position.y = 0; if (spec.kind === 'mallow') g.scale.set(1, 1, 1) }
   })
   return <group ref={inner}>{spec.kind === 'paper' ? <Paper s={spec} limbs={limbs} /> : <Mallow s={spec} limbs={limbs} />}</group>
 }

@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import { Canvas } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -13,6 +14,8 @@ import { cakeSvg } from '../ui/cakeSvg'
 import { drinkSvg } from '../ui/drinkSvg'
 import { useShop } from '../systems/shop'
 import { machine, ST } from '../world/CakeMachine'
+import { Actors, actorApi } from './Actors'
+import { WORLD } from '../world/layout'
 
 // 1080x1920 split screen: code typing on top, the café building itself below.
 // Driven by performance.now(), so the notes-brain frame-stepped exporter can capture it exactly.
@@ -63,6 +66,20 @@ function Embedded() {
       // flushSync: commit the React update right now, so the exporter's virtual
       // clock and the café never drift apart (React would otherwise render later, in real time)
       reveal: (...ids: string[]) => flushSync(() => useGame.getState().reveal(...ids)),
+      actors: actorApi, // the Bookie & Marsha story reel: named townsfolk + props
+      // the sky as a vertical gradient (colours top → horizon), set on the scene background; null = the game's own
+      sky: (cols: string[] | null) => { const sc = r3f.state?.scene; if (!sc) return
+        if (!cols) { sc.background = new THREE.Color('#dfccf6'); return }
+        const cv = document.createElement('canvas'); cv.width = 4; cv.height = 512; const x = cv.getContext('2d')!, gdt = x.createLinearGradient(0, 0, 0, 512)
+        cols.forEach((c, i) => gdt.addColorStop(i / (cols.length - 1), c)); x.fillStyle = gdt; x.fillRect(0, 0, 4, 512)
+        const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; sc.background = tx },
+      // cut-out mode (the storybook reel): hide the world, light only the actors, transparent background
+      cutout: (on: boolean) => { const sc = r3f.state?.scene; if (!sc) return
+        sc.children.forEach((c: THREE.Object3D) => { if (c.name !== 'ACTORS') c.visible = !on })
+        const cl = sc.getObjectByName('CUTLIGHT'); if (cl) cl.visible = on
+        sc.background = on ? null : new THREE.Color('#dfccf6'); r3f.state.gl.setClearColor(0x000000, on ? 0 : 1) },
+      player: (x: number, z: number) => Object.assign(useGame.getState().player, { x, z }), // park the player's own character out of shot
+      clock: (h: number) => (window as any).__clock?.set(h),
       mode: (m: any) => flushSync(() => useGame.getState().setMode(m)),
       kozie: {
         say: (sec: number) => kozieCtl.m?.say(sec),
@@ -153,6 +170,7 @@ function Embedded() {
         <color attach="background" args={['#dfccf6']} />
         <World />
         <CascadeDriver />
+        <group name="ACTORS" scale={WORLD}><Actors /><group name="CUTLIGHT" visible={false}><hemisphereLight args={['#fff4ea', '#d9c2e8', 1.6]} /><directionalLight position={[4, 8, 6]} intensity={1.6} /></group></group>
       </Canvas>
     </div>
   )
