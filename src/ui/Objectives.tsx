@@ -5,6 +5,7 @@ import { useGame } from '../systems/store'
 import { todaysTargets } from '../systems/classic/store'
 import { Coin } from './icons'
 import { amount } from '../systems/money'
+import { satisfaction } from '../systems/classic/service'
 
 // Classic Mode: today's three objectives as one small chip under the day clock. Ticks fill as you go;
 // it never covers the stations (hidden in the kitchen and at the cake bench's busy moments it stays tiny).
@@ -20,7 +21,7 @@ export function Objectives() {
     <div className="objectives" aria-label="today's targets">
       {item(served >= t.customers, '☕', String(served), String(t.customers), 'customers served')}
       {item(revenue >= t.revenue, <Coin size={14} />, amount(revenue), amount(t.revenue), 'Kozens earned')}
-      {item(false, '🙂', '—', `${t.satisfaction}%`, 'happy customers (measured from tomorrow’s update)')}
+      {(() => { const sat = satisfaction(d.today); return item(sat !== null && sat >= t.satisfaction, '🙂', sat === null ? '—' : `${sat}%`, `${t.satisfaction}%`, 'happy customers') })()}
     </div>
   )
 }

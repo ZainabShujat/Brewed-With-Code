@@ -9,6 +9,9 @@ import { windDown, useWind } from './WindDown'
 import { useNavTut } from './NavTutorial'
 import { TOUCH } from '../systems/CameraRig'
 import { kozens } from '../systems/money'
+import { rules } from '../systems/modes'
+import { todaysTargets } from '../systems/classic/store'
+import { dayScore } from '../systems/classic/service'
 
 // Top-centre day clock while the café is open, the "open for the day" button, and the results card.
 export function DayHud() {
@@ -36,6 +39,7 @@ export function DayHud() {
 
   if (d.phase === 'results') {
     const t = d.today, total = t.coins + t.tips
+    const tg = rules().score ? todaysTargets() : null, sc = tg ? dayScore({ ...t, happy: t.happy ?? 0, neutral: t.neutral ?? 0, unhappy: t.unhappy ?? 0, leftEarly: t.leftEarly ?? 0, abandoned: t.abandoned ?? 0 }, tg) : null // Classic, graded days
     const stars = Math.min(3, Math.round(((t.perfect + 0.5) / Math.max(1, t.served + t.walkouts)) * 3))
     return (
       <div className="dayresults">
@@ -46,11 +50,14 @@ export function DayHud() {
             <div><span>Drinks served</span><b>{t.served}</b></div>
             <div><span>Cakes made</span><b>{t.cakes}</b></div>
             <div><span>Perfect orders</span><b>{t.perfect}</b></div>
-            <div><span>Walked out</span><b>{t.walkouts}</b></div>
+            <div><span>Happy · neutral · unhappy</span><b>🙂 {t.happy ?? 0} · 😐 {t.neutral ?? 0} · 😠 {t.unhappy ?? 0}</b></div>
+            <div><span>Left before ordering</span><b>{t.leftEarly ?? 0}</b></div>
+            <div><span>Gave up on their order</span><b>{t.abandoned ?? 0}</b></div>
             <div><span>Earned</span><b>{kozens(t.coins)}</b></div>
             <div><span>Tips</span><b>{kozens(t.tips)}</b></div>
             <div className="tot"><span>Today</span><b>{kozens(total)}</b></div>
           </div>
+          {sc && <div className="dayscore"><b>{sc.score}<small>/100</small></b><span>Best: {sc.strongest.label} · needs work: {sc.weakest.label}</span></div>}
           <div className="bank">Saved so far: {kozens(d.bank)} · best day {kozens(d.best)}</div>
           <div className="dr-btns"><button className="brew-go wd-btn" onClick={() => { windDown(); sfx.tap() }}>🌙 Wind down</button><button className="brew-go" onClick={() => { d.next(); sfx.tap() }}>Next day →</button></div>
         </div>

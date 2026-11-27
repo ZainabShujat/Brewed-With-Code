@@ -19,6 +19,8 @@ export function takeOrder() {
   const o = frontOrder(); if (!o) return
   useGame.getState().setMode(o.cake ? 'cake' : 'pov')
 }
+/** the customer at the front, if what they ordered is a cake (so boxing a cake can pay them, and only them) */
+export const cakeCustomer = () => { const f = front(); return f && useShop.getState().orders[f.id]?.cake ? f : undefined }
 /** boxing a cake at the bench serves the cake customer at the front */
 export function serveCake() {
   const f = front(), s = useShop.getState(), o = f && s.orders[f.id]

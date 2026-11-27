@@ -14,8 +14,11 @@ const realClock = () => useClock.getState().real
 /** how long today's opening hours are, in the same units as `left` (for progress bars) */
 export const daySpan = () => (realClock() ? DAY_LEN : (CLOSE_H - OPEN_H) * 60)
 
-export type DayStats = { served: number; perfect: number; coins: number; tips: number; walkouts: number; cakes: number }
-const ZERO: DayStats = { served: 0, perfect: 0, coins: 0, tips: 0, walkouts: 0, cakes: 0 }
+// each customer is counted once: served (happy / neutral / unhappy) or walked out (leftEarly: before ordering;
+// abandoned: gave up on an order they'd placed). walkouts = leftEarly + abandoned (kept for older code and saves).
+export type DayStats = { served: number; perfect: number; coins: number; tips: number; walkouts: number; cakes: number
+  happy: number; neutral: number; unhappy: number; leftEarly: number; abandoned: number; badReviews: number }
+const ZERO: DayStats = { served: 0, perfect: 0, coins: 0, tips: 0, walkouts: 0, cakes: 0, happy: 0, neutral: 0, unhappy: 0, leftEarly: 0, abandoned: 0, badReviews: 0 }
 
 type Save = { day: number; bank: number; best: number; unlocks: string[]; stars: number }
 const KEY = 'brewed-with-code-save-v1'
@@ -64,7 +67,7 @@ export const useDay = create<DayState>((set, get) => ({
       set({ phase: 'results', bank: toRose(s.bank + t.coins + t.tips), best: toRose(Math.max(s.best, t.coins + t.tips)), stars: s.stars + stars }); get().save()
     }
   },
-  record: (k, n = 1) => set((s) => ({ today: { ...s.today, [k]: toRose(s.today[k] + n) } })), // money to the rose; counts stay whole
+  record: (k, n = 1) => set((s) => ({ today: { ...ZERO, ...s.today, [k]: toRose((s.today[k] ?? 0) + n) } })), // money to the rose; counts stay whole (a resumed day from an older version fills the new counts with 0)
   next: () => { set((s) => ({ day: s.day + 1, phase: 'idle', left: DAY_LEN, today: { ...ZERO } })); get().save() },
   save: () => { const { day, bank, best, unlocks, stars } = get(); try { localStorage.setItem(KEY, JSON.stringify({ day, bank, best, unlocks, stars })) } catch { /* private mode */ } },
 }))

@@ -8,6 +8,8 @@ import { useDay } from './day'
 import { usePantry } from './pantry'
 import { USE, milkId } from '../data/ingredients'
 import { toRose } from './money'
+import { rules } from './modes'
+import { moodOf, payFactor, badReview } from './classic/service'
 const P = () => usePantry.getState()
 
 // The café's gameplay state: who ordered what, what's in the cup right now, coins, and the last result.
@@ -119,8 +121,11 @@ export const useShop = create<Shop>((set, get) => ({
     // right order = full price; craft (shot volume, fill level, no spills) and speed earn the tip
     const cr = craftScore(s.ml, s.drink.size, order.want.shots, s.spilled, order.want.milk !== 'none' || order.want.water)
     const tip = r.pct === 100 ? 1 + Math.round(front.patience * 2 + cr * 3) : r.pct >= 75 ? Math.round(front.patience * 2 + cr) : 0
-    const coins = toRose((order.recipe?.price ?? 5) * r.pct / 100 + tip) // paid to the rose
-    const D = useDay.getState(); D.record('served'); D.record('coins', coins - tip); D.record('tips', tip); if (r.pct === 100) D.record('perfect')
+    const D = useDay.getState(), R = rules(), feel = moodOf(front.patience, r.pct)
+    // Classic (from Day 3): an unhappy customer pays less; tips already reward speed and craft. Paid to the rose.
+    const coins = toRose((order.recipe?.price ?? 5) * r.pct / 100 * payFactor(feel, D.day, R.moodPay) + tip)
+    D.record('served'); D.record('coins', coins - tip); D.record('tips', tip); D.record(feel); if (r.pct === 100) D.record('perfect')
+    if (badReview(feel, front.patience, r.pct, D.day, R.reviews)) D.record('badReviews')
     const mood = r.pct === 100 ? '😍' : r.pct >= 75 ? '🙂' : r.pct >= 50 ? '😐' : '😤'
     const orders = { ...s.orders }; delete orders[front.id]
     glass++; pending = 0

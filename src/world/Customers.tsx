@@ -172,7 +172,11 @@ function Body({ c }: { c: Cust }) {
     const g8 = useGame.getState().mode
     if (!EMBED && idx >= 0 && c.phase === 'line' && useDay.getState().day > CALM_DAYS && (g8 === 'pov' || g8 === 'cake')) { // waiting for you to take the order is free // the first days are untimed: nobody walks out while you learn
       c.patience -= (dt / (c.hurry ? 45 : 80)) * patienceRate() // mode / difficulty: systems/modes.ts
-      if (c.patience <= 0) { cafe.line.remove(c); c.phase = 'out'; c.path = [V(OUT_LANE, c.pos.z), V(OUT_LANE, 11.4), ...(EMBED ? [V(...DOOR)] : homePath(c.side))]; useDay.getState().record('walkouts') }
+      if (c.patience <= 0) { cafe.line.remove(c); c.phase = 'out'; c.path = [V(OUT_LANE, c.pos.z), V(OUT_LANE, 11.4), ...(EMBED ? [V(...DOOR)] : homePath(c.side))]
+        const sh = useShop.getState(), D = useDay.getState()
+        // they'd placed an order: cancel it safely (nothing is paid; whatever's in your glass stays for the next guest)
+        if (sh.orders[c.id]) { const orders = { ...sh.orders }; delete orders[c.id]; useShop.setState({ orders }); D.record('abandoned') } else D.record('leftEarly')
+        D.record('walkouts') }
     }
     if (bubble.current) {
       const o = useShop.getState().orders[c.id]; const show = !!o && idx === 0

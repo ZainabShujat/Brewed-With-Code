@@ -5,6 +5,8 @@ import { usePantry } from './pantry'
 import { useKitchen } from './kitchen'
 import { USE, type IngredientId } from '../data/ingredients'
 import { toRose } from './money'
+import { rules } from './modes'
+import { moodOf, payFactor, badReview } from './classic/service'
 const use = (items: [IngredientId, number][]) => usePantry.getState().useAll(items)
 
 // The cake bench: stack sponges, fill, frost, pipe rosettes, top, box. Every step is data,
@@ -75,7 +77,7 @@ type CakeState = {
   frost: (f: Exclude<Frosting, 'none'>) => void
   pipe: (p: Exclude<Pipe, 'none'>) => void
   topWith: (t: Exclude<CakeTop, 'none'>) => void
-  box: () => void
+  box: (patience?: number | null) => void  // patience of the waiting cake customer; null/absent = nobody ordered it (no pay)
   reset: () => void
   newOrder: () => void
 }
@@ -117,11 +119,15 @@ export const useCake = create<CakeState>((set, get) => ({
     if (c.top !== 'none') return no(set, 'it has toppings already')
     if (!use([USE.cakeTop[tp]])) return
     set({ cake: { ...c, top: tp }, t: { ...get().t, top: now() } }) },
-  box: () => { const s = get(); if (!s.cake.layers.length) return
+  // `patience`: the waiting cake customer's patience, or null when nobody ordered this cake (practice: no pay)
+  box: (patience: number | null = null) => { const s = get(); if (!s.cake.layers.length) return
     useLearned.getState().mark('cake')
     const r0 = scoreCake(s.cake, s.order.want), r = { ...r0, pct: Math.max(0, r0.pct - s.peeks * 5) } // each peek at the order costs a little
-    const coins = toRose(12 * r.pct / 100 + (r.pct === 100 ? 4 : 0)) // paid to the rose
-    useDay.getState().record('cakes'); useDay.getState().record('coins', coins); if (r.pct === 100) useDay.getState().record('perfect')
+    let coins = 0
+    if (patience !== null) { const D = useDay.getState(), R = rules(), feel = moodOf(patience, r.pct)
+      coins = toRose((12 * r.pct / 100) * payFactor(feel, D.day, R.moodPay) + (r.pct === 100 ? 4 : 0)) // paid to the rose
+      D.record('cakes'); D.record('coins', coins); D.record(feel); if (r.pct === 100) D.record('perfect')
+      if (badReview(feel, patience, r.pct, D.day, R.reviews)) D.record('badReviews') }
     set({ coins: s.coins + coins, last: { ...r, coins, t: now(), cake: s.cake }, cake: { ...EMPTY }, t: {}, order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }) },
   reset: () => set({ cake: { ...EMPTY }, t: {} }),
   newOrder: () => set({ order: randomCakeOrder(), orderUntil: performance.now() + 8000, peeks: 0 }),
