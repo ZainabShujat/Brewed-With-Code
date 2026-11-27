@@ -30,9 +30,14 @@ function syllables(vol: number, kind: 'mallow' | 'paper') {
   }
 }
 
+// Off for launch (playtest 28 Nov): the synthesised babble sounds like glitching. To come back as a real recorded
+// café-chatter loop; flip this only once it sounds like people.
+export const MURMUR_ON = false
+
 // a gentle scheduler: a couple of times a second, someone nearby says something
 let last = 0
 export function murmurTick(now: number) {
+  if (!MURMUR_ON) return
   if (now - last < 0.45) return; last = now
   const g = useGame.getState(); if (!onFoot(g.mode) && g.mode !== 'dollhouse' && g.mode !== 'pov') return
   const h = hourNow(); if (h < 7 || h > 22) return

@@ -76,7 +76,9 @@ export function useMouseLook() {
       // the click locked the mouse instead, and the Take order button couldn't be clicked until you pressed Escape)
       if (e.button === 0 && (view.mode === 'walk' || view.mode === 'fp')) { const st = stationAt(); if (st) { if (document.pointerLockElement) document.exitPointerLock(); enterStation(st); return } }
       if (view.mode !== 'dollhouse' && view.mode !== 'exterior' && (e.button === 2 || ((view.mode === 'walk' || view.mode === 'fp') && e.button === 0)) && (view.mode !== 'pov' || e.button === 2)) {
-        el.requestPointerLock?.(); view.looking = true; return
+        // Chrome refuses a re-lock within ~1 s of letting go (and returns a rejected promise): ignore it, the next click locks
+        try { const p = el.requestPointerLock?.() as unknown as Promise<void> | undefined; p?.catch?.(() => {}) } catch { /* older browsers throw instead */ }
+        view.looking = true; return
       }
       grabbed = document.body.style.cursor === 'grab' || document.body.style.cursor === 'grabbing' || document.body.style.cursor === 'pointer'
     }
@@ -259,9 +261,10 @@ export function CameraRig() {
       // first person: you ARE the character; the camera is your eyes, W walks where you look
       if (tapAt.on) { tapAt.on = false; _rc.setFromCamera(_ndc.set(tapAt.x, tapAt.y), camera); if (_rc.ray.intersectPlane(_floor, _hit)) Object.assign(goTo, { x: _hit.x / WORLD, z: _hit.z / WORLD, on: true }) }
       step(player, dt, view.mode === 'fp' ? view.yaw : 0)
-      const pitch = Math.max(-1.0, Math.min(0.9, view.pitch))
+      // + pitch looks UP (mouse up, finger up, arrow up), like the bar view; it was flipped before 28 Nov
+      const pitch = Math.max(-0.9, Math.min(1.0, view.pitch))
       const gy = groundY(player.x, player.z); wantPos.set(player.x, EYE + gy, player.z)
-      wantLook.set(player.x - Math.sin(view.yaw) * Math.cos(pitch) * 4, EYE + gy - Math.sin(pitch) * 4, player.z - Math.cos(view.yaw) * Math.cos(pitch) * 4)
+      wantLook.set(player.x - Math.sin(view.yaw) * Math.cos(pitch) * 4, EYE + gy + Math.sin(pitch) * 4, player.z - Math.cos(view.yaw) * Math.cos(pitch) * 4)
     } else if (mode === 'pov') {
       // POV = the barista standing behind the counter
       player.x = 0.3; player.z = -8.4; player.facing = 0

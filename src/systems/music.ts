@@ -34,7 +34,12 @@ export const useMusic = create<Music>((set, get) => {
   const save = () => { const { track, volume, on } = get(); try { localStorage.setItem(KEY, JSON.stringify({ track, volume, on })) } catch { /* private mode */ } }
   return {
     ...load(), playing: '',
-    start: () => { const s = get(); if (typeof location !== 'undefined' && location.search.includes('embed')) return; if (!s.on || (audio && !audio.paused)) return; play(s.track === 'shuffle' ? TRACKS[shuffleIdx].id : s.track) },
+    // called on every click (browsers only allow sound after one). A track that's loaded or still loading is only
+    // RESUMED, never restarted: restarting on each click (while a track was still loading, it counts as paused)
+    // made the music cut out and start over as you clicked around (playtest 28 Nov)
+    start: () => { const s = get(); if (typeof location !== 'undefined' && location.search.includes('embed')) return; if (!s.on) return
+      if (audio && audio.src && !audio.ended) { if (audio.paused) audio.play().catch(() => { /* still blocked: the next click tries again */ }); return }
+      play(s.track === 'shuffle' ? TRACKS[shuffleIdx].id : s.track) },
     setTrack: (t) => { set({ track: t, on: true }); save(); play(t === 'shuffle' ? TRACKS[shuffleIdx].id : t) },
     setVolume: (v) => { set({ volume: v }); if (audio) audio.volume = v; save() },
     toggle: () => { const on = !get().on; set({ on }); save(); if (!on) audio?.pause(); else get().start() },
