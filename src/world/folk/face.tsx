@@ -7,7 +7,7 @@ import { mat } from '../mats'
 // are, their size and style, where the mouth sits, how wide it is and its shape, the eyebrows, blush, freckles, glasses.
 export type EyeStyle = 'dot' | 'oval' | 'happy' | 'sleepy' | 'sparkle' | 'wink'
 export type MouthStyle = 'smile' | 'grin' | 'o' | 'cat' | 'flat' | 'open'
-export type BrowStyle = 'none' | 'arch' | 'flat' | 'worried' | 'bold'
+export type BrowStyle = 'none' | 'arch' | 'flat' | 'worried' | 'bold' | 'angry' // angry: reels only (never in the random face pool)
 export type FaceSpec = {
   gap: number; eyeY: number; eyeR: number; eye: EyeStyle
   mouthY: number; mouthW: number; mouth: MouthStyle
@@ -51,6 +51,7 @@ function Brow({ f, side }: { f: FaceSpec; side: number }) {
     case 'arch': return <mesh material={ink} geometry={arc(r * 1.1, r * 0.2)} />
     case 'flat': return <mesh rotation={[0, 0, Math.PI / 2]} material={ink}><capsuleGeometry args={[r * 0.18, r * 1.4, 3, 8]} /></mesh>
     case 'worried': return <mesh rotation={[0, 0, Math.PI / 2 + side * 0.35]} material={ink}><capsuleGeometry args={[r * 0.18, r * 1.3, 3, 8]} /></mesh>
+    case 'angry': return <mesh rotation={[0, 0, Math.PI / 2 + side * 0.62]} material={ink}><capsuleGeometry args={[r * 0.4, r * 1.9, 3, 8]} /></mesh>
     case 'bold': return <mesh rotation={[0, 0, Math.PI / 2 - side * 0.12]} material={ink}><capsuleGeometry args={[r * 0.32, r * 1.5, 3, 8]} /></mesh>
   }
 }

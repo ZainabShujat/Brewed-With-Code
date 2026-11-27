@@ -26,7 +26,7 @@ export const props = {
 const now = () => performance.now() / 1000
 
 export const actorApi = {
-  cast: (name: string, kind: 'mallow' | 'paper', n: number) => { actors[name] = mk(folk(kind, n)); listeners.forEach((f) => f()) },
+  cast: (name: string, kind: 'mallow' | 'paper', n: number, face?: Partial<FolkSpec['face']>) => { const sp = folk(kind, n); actors[name] = mk(face ? { ...sp, face: { ...sp.face, ...face } } as FolkSpec : sp); listeners.forEach((f) => f()) },
   place: (name: string, x: number, z: number, face = 0, pose: Pose = 'wait', y = 0) => { const a = actors[name]; Object.assign(a, { on: true, face, pose, y, walk: null }); a.pos.set(x, 0, z) },
   walk: (name: string, x: number, z: number, dur: number) => { const a = actors[name]; a.walk = { from: a.pos.clone(), to: new THREE.Vector3(x, 0, z), t0: now(), dur }
     a.face = Math.atan2(x - a.pos.x, z - a.pos.z); a.pose = 'walk' },

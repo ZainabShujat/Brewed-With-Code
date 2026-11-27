@@ -13,6 +13,7 @@ import { useCake } from '../systems/cake'
 import { cakeSvg } from '../ui/cakeSvg'
 import { drinkSvg } from '../ui/drinkSvg'
 import { useShop } from '../systems/shop'
+import { useDay } from '../systems/day'
 import { machine, ST } from '../world/CakeMachine'
 import { Actors, actorApi } from './Actors'
 import { WORLD } from '../world/layout'
@@ -78,6 +79,7 @@ function Embedded() {
         sc.children.forEach((c: THREE.Object3D) => { if (c.name !== 'ACTORS') c.visible = !on })
         const cl = sc.getObjectByName('CUTLIGHT'); if (cl) cl.visible = on
         sc.background = on ? null : new THREE.Color('#dfccf6'); r3f.state.gl.setClearColor(0x000000, on ? 0 : 1) },
+      shop: (on: boolean) => flushSync(() => { useShop.getState().openShop(on); useDay.setState({ phase: on ? 'open' : 'closing' }) }), // open (no goal arrow) / closing time (the door sign flips)
       player: (x: number, z: number) => Object.assign(useGame.getState().player, { x, z }), // park the player's own character out of shot
       clock: (h: number) => (window as any).__clock?.set(h),
       mode: (m: any) => flushSync(() => useGame.getState().setMode(m)),
