@@ -799,7 +799,7 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 
 /* How to play: a picture card per step */
 .howto { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(28,14,34,.82); backdrop-filter: blur(3px); padding: 16px; touch-action: pan-y; }
-.ht-card { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); width: min(980px, 100%); max-height: calc(100vh - 32px); background: #fff6ee; border-radius: 24px; overflow: hidden; box-shadow: 0 10px 0 #c4528a, 0 30px 60px rgba(0,0,0,.45); animation: tutin .3s ease-out; }
+.ht-card { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); width: min(980px, 100%); max-height: calc(100vh - 32px); background: #fff6ee; border-radius: 24px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; box-shadow: 0 10px 0 #c4528a, 0 30px 60px rgba(0,0,0,.45); animation: tutin .3s ease-out; }
 .ht-pic { position: relative; background: #2a1830; display: flex; align-items: center; }
 .ht-pic figure { margin: 0; flex: 1; position: relative; }
 .ht-pic img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 16/9; }
@@ -816,7 +816,7 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 .ht-back { border: 0; background: none; color: #9a8090; font: 800 14px 'Trebuchet MS', sans-serif; cursor: pointer; }
 .ht-skip { position: absolute; top: 14px; right: 16px; border: 0; background: none; color: #9a8090; font: 700 12px 'Trebuchet MS', sans-serif; text-decoration: underline; cursor: pointer; }
 @media (max-height: 520px) { .ht-card { grid-template-columns: 1.25fr 1fr; } .ht-body { padding: 12px 14px 10px; } .ht-body h2 { font-size: 18px; margin: 4px 0 6px; } .ht-body p { font-size: 12px; } .ht-next { padding: 6px 12px; font-size: 13px; } .ht-nav { margin-top: 8px; } }
-@media (max-width: 640px) and (min-height: 521px) { .ht-card { grid-template-columns: 1fr; } }
+@media (max-width: 640px) and (min-height: 521px) { .ht-card { grid-template-columns: 1fr; align-content: start; } .ht-body { padding-bottom: 22px; } }
 @media (max-height: 520px) { .ht-pic.trio { flex-direction: row; } .ht-pic.trio img { aspect-ratio: 3/4; } }
 .townsign { font: 900 26px 'Trebuchet MS', sans-serif; color: #fff; text-shadow: 0 2px 0 rgba(42,24,48,.5); white-space: nowrap; letter-spacing: 1px; }
 
@@ -1361,3 +1361,10 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 .journal .jr-when { text-align: center; opacity: .7; margin: -4px 0 8px; }
 .journal .jr-report { background: #fff6ee; color: #5e2a75; border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
 @media (max-width: 520px) { .journal .jr-row { grid-template-columns: 1fr auto auto; } .journal .jr-row span:nth-of-type(2), .journal .jr-row span:nth-of-type(3) { display: none; } }
+
+/* scrollbars inside the game's own cards (How to play, Café Journal, the day report): slim, rounded, in the café's pink */
+.ht-card, .panel.journal, .dayresults .card { scrollbar-width: thin; scrollbar-color: #c4528a #f6e3ec; }
+.ht-card::-webkit-scrollbar, .panel.journal::-webkit-scrollbar, .dayresults .card::-webkit-scrollbar { width: 10px; }
+.ht-card::-webkit-scrollbar-track, .panel.journal::-webkit-scrollbar-track, .dayresults .card::-webkit-scrollbar-track { background: #f6e3ec; border-radius: 10px; margin: 14px 0; }
+.ht-card::-webkit-scrollbar-thumb, .panel.journal::-webkit-scrollbar-thumb, .dayresults .card::-webkit-scrollbar-thumb { background: #c4528a; border-radius: 10px; border: 2px solid #f6e3ec; }
+.ht-card::-webkit-scrollbar-thumb:hover, .panel.journal::-webkit-scrollbar-thumb:hover, .dayresults .card::-webkit-scrollbar-thumb:hover { background: #a83d74; }

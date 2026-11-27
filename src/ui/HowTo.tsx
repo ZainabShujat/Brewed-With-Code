@@ -18,7 +18,10 @@ const SLIDES: Slide[] = [
   { pic: 'town', title: 'Step out into the town', text: 'Real shops sell your beans, milk and flour. Marshmallows live to the west, notebooks to the east.' },
   { pic: ['view-explore', 'view-fp', 'view-dollhouse'], caps: ['Explore', 'First person', 'Dollhouse'], title: 'Three ways to look',
     text: TOUCH ? 'Tap the floor (or drag one finger) to walk. Two fingers to look around, pinch to zoom. Switch views with the button.' : 'W A S D to walk, drag to look around, E to do things. Switch views with 1 / 2 / 3.' },
-  { pic: 'night', title: 'Close up, wind down', text: 'At 8 pm the café closes. Flip the sign, clear the last cups and say goodnight to your regulars.' },
+  { pic: 'kozens', title: 'Kozens and roses', text: 'The town pays in Kozens, and 1 Kozen is 100 roses. A drink made exactly right earns its full price, and a quick, careful one earns a tip on top. Spend your Kozens in the town shops on beans, milk and flour.' },
+  { pic: 'modes', title: 'Pick how you play', text: 'Zen is your café at your pace, on Easy, Normal or Hard. Classic gives every day three targets (Kozens earned, customers served, happy customers) and a score out of 100. From Day 3, slow or wrong orders cost you. Story Mode is coming in December.' },
+  { pic: 'night', title: 'Close up, wind down', text: "At 8 pm the café closes. Flip the sign, clear the last cups and say goodnight to your regulars. Then read how the day went: today's report." },
+  { pic: 'journal', title: 'Your Café Journal', text: 'Every day you close is written into your journal: who came in, what you earned and how happy they were. Open it from the menu (Esc) to look back at any day.' },
 ]
 
 export function HowTo({ onDone, doneLabel }: { onDone: () => void; doneLabel: string }) {
