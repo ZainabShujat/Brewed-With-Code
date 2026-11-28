@@ -10,6 +10,7 @@ import { USE, milkId } from '../data/ingredients'
 import { toRose } from './money'
 import { rules } from './modes'
 import { moodOf, payFactor, badReview } from './classic/service'
+import { putBack } from './drag'
 const P = () => usePantry.getState()
 
 // The café's gameplay state: who ordered what, what's in the cup right now, coins, and the last result.
@@ -97,9 +98,16 @@ const pour = (kind: Pour['kind'], color: string, tag?: string): Pour => ({ kind,
 // a glass counts as full at 95% (just under the rim): milk and water stop pouring there
 export const FULL = 0.95
 
+export const canSwitchBarSide = (s: Pick<Shop, 'pulling' | 'steaming' | 'pouringMilk' | 'shaking' | 'filling'> = useShop.getState()) =>
+  !(s.pulling || s.steaming || s.pouringMilk || !!s.shaking || !!s.filling)
+
 export const useShop = create<Shop>((set, get) => ({
   open: false, barSide: 'prep', orders: {}, cup: false, drink: { ...EMPTY }, milkType: 'whole', milkStyle: 'steamed', pours: [],
-  setBarSide: (barSide) => set({ barSide }),
+  setBarSide: (barSide) => {
+    if (!canSwitchBarSide(get())) return
+    putBack()
+    set({ barSide })
+  },
   coins: 0, served: 0, last: null, menu: null,
   ...fresh(), shotGlass: 0, grounds: 0, grinding: false, pulling: false, steaming: false, pouringMilk: false, hint: '', shaking: null, cheer: null, filling: false,
   pitcher: { milk: 0, foam: 0, type: 'whole', at: 'home', stretch: 0 },
@@ -108,27 +116,35 @@ export const useShop = create<Shop>((set, get) => ({
   takeCup: (size = 'medium') => { if (!get().cup) { glass++; pending = 0; set({ cup: true, drink: { ...EMPTY, size }, ...fresh(), hint: '' }) } },
   // a shot is pulled under the machine first (SHOT_FILL s), then carried over and poured: the glass gets it after that.
   // Presses within a moment of each other are one double/triple shot in the same shot glass.
-  shot: () => { const s = get(); if (!s.cup || s.drink.shots + pending >= 4) return
+  shot: () => {
+    const s = get(); if (!s.cup || s.drink.shots + pending >= 4) return
     pending++; const g = glass
     const last = s.pours[s.pours.length - 1], same = last?.kind === 'shot' && last.t0 - now() > SHOT_FILL - 0.3
     set({ pours: same ? s.pours : [...s.pours, { ...pour('shot', '#5b2e1c'), t0: now() + SHOT_FILL }] })
-    setTimeout(() => { if (g !== glass) return; pending--; const st = get(); if (st.cup) { const ml = { ...st.ml, espresso: st.ml.espresso + SHOT_ML }; set({ ml, drink: derive(st.drink, ml, st.texture) }) } }, (SHOT_FILL + 0.35) * 1000) },
+    setTimeout(() => { if (g !== glass) return; pending--; const st = get(); if (st.cup) { const ml = { ...st.ml, espresso: st.ml.espresso + SHOT_ML }; set({ ml, drink: derive(st.drink, ml, st.texture) }) } }, (SHOT_FILL + 0.35) * 1000)
+  },
   water: () => { const s = get(); if (!s.cup || s.drink.water) return; const ml = { ...s.ml, water: Math.max(0, FULL * CAP[s.drink.size] - filled(s.ml)) } /* hot water tops the glass up to the brim */; set({ ml, drink: derive(s.drink, ml, s.texture), pours: [...s.pours, pour('water', '#bfe3f2')] }) },
   choc: () => { const s = get(); if (!s.cup || s.drink.chocolate) return; if (!P().use('chocSauce', USE.chocPerDrink)) return; const ml = { ...s.ml, choc: 20 }; set({ ml, drink: derive(s.drink, ml, s.texture), pours: [...s.pours, pour('choc', '#3b1d12')] }) },
   // one-click milk (reels and the old flow): tops the glass up to ~90% with milk of that texture
-  milk: (kind) => { const s = get(); if (!s.cup || s.drink.milk !== 'none' || kind === 'none') return
+  milk: (kind) => {
+    const s = get(); if (!s.cup || s.drink.milk !== 'none' || kind === 'none') return
     const room = Math.max(0, CAP[s.drink.size] * 0.9 - filled(s.ml)), f = foamFrac(kind as Texture)
     const ml = { ...s.ml, milk: s.ml.milk + room * (1 - f), foam: s.ml.foam + room * f }
-    set({ ml, texture: kind as Texture, drink: { ...derive(s.drink, ml, kind as Texture), milkType: s.milkType }, pours: [...s.pours, pour('milk', s.milkType === 'oat' ? '#f1e2c6' : s.milkType === 'almond' ? '#f5ead8' : '#fffaf2')] }) },
+    set({ ml, texture: kind as Texture, drink: { ...derive(s.drink, ml, kind as Texture), milkType: s.milkType }, pours: [...s.pours, pour('milk', s.milkType === 'oat' ? '#f1e2c6' : s.milkType === 'almond' ? '#f5ead8' : '#fffaf2')] })
+  },
   pickMilk: (t) => set({ milkType: t, menu: null }),
   cycleMilkStyle: () => set((s) => ({ milkStyle: s.milkStyle === 'steamed' ? 'foamy' : s.milkStyle === 'foamy' ? 'micro' : 'steamed' })),
-  top: (t) => { const s = get(); if (!s.cup || s.drink.topping !== 'none') return
+  top: (t) => {
+    const s = get(); if (!s.cup || s.drink.topping !== 'none') return
     if (!(t === 'whipped' ? P().use('cream', USE.whipCream) : P().use(t as 'cocoa', USE.topping[t] ?? 3))) return
-    set({ shake: 0.7, drink: { ...s.drink, topping: t }, menu: null, pours: [...s.pours, pour(t === 'whipped' ? 'whip' : 'sprinkle', t === 'cocoa' ? '#5b2e1c' : t === 'cinnamon' ? '#b0602a' : '#ff7fb6', t)] }) },
+    set({ shake: 0.7, drink: { ...s.drink, topping: t }, menu: null, pours: [...s.pours, pour(t === 'whipped' ? 'whip' : 'sprinkle', t === 'cocoa' ? '#5b2e1c' : t === 'cinnamon' ? '#b0602a' : '#ff7fb6', t)] })
+  },
   trash: () => { glass++; pending = 0; set({ cup: false, drink: { ...EMPTY }, ...fresh() }) },
   mix: () => { const s = get(); if (!canMix(s)) return; set({ mixT: now(), hint: '' }) },
-  enjoy: () => { const s = get(); if (!s.cup || filled(s.ml) < 10) return
-    glass++; pending = 0; set({ cup: false, drink: { ...EMPTY }, ...fresh(), hint: '', cheer: { text: ENJOY[Math.floor(now()) % ENJOY.length], t: now(), good: true } }) },
+  enjoy: () => {
+    const s = get(); if (!s.cup || filled(s.ml) < 10) return
+    glass++; pending = 0; set({ cup: false, drink: { ...EMPTY }, ...fresh(), hint: '', cheer: { text: ENJOY[Math.floor(now()) % ENJOY.length], t: now(), good: true } })
+  },
   serve: () => {
     const s = get(), front = cafe.line.peek()
     if (!s.cup) return
@@ -153,39 +169,54 @@ export const useShop = create<Shop>((set, get) => ({
     set({ cup: false, drink: { ...EMPTY }, ...fresh(), hint: '', coins: toRose(s.coins + coins), served: s.served + 1, orders, last: { ...r, coins, mood, t: now(), craft: cr, tip, stations: stationStars(s.drink, order.want, s.ml, s.grains, front.patience) } })
   },
   // ── made by hand ──
-  shakeTick: (t, dt) => { const s = get(); if (!s.cup) return; const shake = s.shake + dt
+  shakeTick: (t, dt) => {
+    const s = get(); if (!s.cup) return; const shake = s.shake + dt
     // ~40 grains a second land right under the shaker's mouth (a little scatter), so where you shake is where it goes
     const grains = s.grains.slice(), n = Math.floor(shake * 40) - Math.floor(s.shake * 40)
-    for (let i = 0; i < n && grains.length < 90; i++) { const k = grains.length, a = k * 2.39996, r = 0.012 + ((k * 37) % 23) / 23 * 0.03
+    for (let i = 0; i < n && grains.length < 90; i++) {
+      const k = grains.length, a = k * 2.39996, r = 0.012 + ((k * 37) % 23) / 23 * 0.03
       let x = s.shakeAt[0] + Math.cos(a) * r, z = s.shakeAt[1] + Math.sin(a) * r; const d = Math.hypot(x, z); if (d > 0.15) { x *= 0.15 / d; z *= 0.15 / d }
-      grains.push([x, z]) }
+      grains.push([x, z])
+    }
     if (s.drink.topping === 'none' && shake >= 0.35) { if (!P().use(t as 'cocoa', USE.topping[t] ?? 3)) return; set({ shake, grains, drink: { ...s.drink, topping: t } }) }
-    else set({ shake, grains }) },
+    else set({ shake, grains })
+  },
   // 29 Nov: grinding is its own step. The grinder turns beans into grounds (12 g/s, up to one full shot glass' worth),
   // and the machine can only pull as much espresso as there are grounds for (0.6 g per ml).
-  grindTick: (dt) => { const s = get(); if (s.grounds >= GROUNDS_MAX) return; const add = Math.min(GROUNDS_MAX - s.grounds, 12 * dt)
+  grindTick: (dt) => {
+    const s = get(); if (s.grounds >= GROUNDS_MAX) return; const add = Math.min(GROUNDS_MAX - s.grounds, 12 * dt)
     if (!P().use('beans', add)) return
-    set({ grounds: s.grounds + add }) },
-  pullTick: (dt) => { const s = get(); if (s.shotGlass >= 95) return
+    set({ grounds: s.grounds + add })
+  },
+  pullTick: (dt) => {
+    const s = get(); if (s.shotGlass >= 95) return
     const add = Math.min(95 - s.shotGlass, 25 * dt, s.grounds / USE.beansPerMl)
     if (add <= 1e-6) { if (!s.hint) set({ hint: 'no coffee in the machine: HOLD the grinder first' }); return }
-    set({ shotGlass: s.shotGlass + add, grounds: Math.max(0, s.grounds - add * USE.beansPerMl) }) },
-  pourShotGlass: () => { const s = get()
+    set({ shotGlass: s.shotGlass + add, grounds: Math.max(0, s.grounds - add * USE.beansPerMl) })
+  },
+  pourShotGlass: () => {
+    const s = get()
     if (!s.cup) { set({ hint: 'put a glass on the coaster first' }); return }
     if (s.shotGlass < 3) { set({ hint: 'the shot glass is empty: hold the machine to pull a shot' }); return }
     const room = CAP[s.drink.size] - filled(s.ml), ml = { ...s.ml, espresso: s.ml.espresso + Math.min(s.shotGlass, room) }
-    set({ ml, spilled: s.spilled || s.shotGlass > room, shotGlass: 0, hint: '', drink: derive(s.drink, ml, s.texture), pours: [...s.pours, pour('shot', '#5b2e1c')] }) },
-  fillPitcher: (t, dt) => { const s = get(), p = s.pitcher, have = p.milk + p.foam
+    set({ ml, spilled: s.spilled || s.shotGlass > room, shotGlass: 0, hint: '', drink: derive(s.drink, ml, s.texture), pours: [...s.pours, pour('shot', '#5b2e1c')] })
+  },
+  fillPitcher: (t, dt) => {
+    const s = get(), p = s.pitcher, have = p.milk + p.foam
     if (have >= 360) return
     // a different milk into a part-full pitcher just takes over (it's a cozy game)
     const add = Math.min(90 * dt, 360 - have); if (!P().use(milkId(t), add)) return
-    set({ milkType: t, hint: '', pitcher: { ...p, type: t, milk: p.milk + add } }) },
+    set({ milkType: t, hint: '', pitcher: { ...p, type: t, milk: p.milk + add } })
+  },
   placePitcher: (at) => set((s) => ({ pitcher: { ...s.pitcher, at } })),
-  steamTick: (dt) => { const s = get(), p = s.pitcher, have = p.milk + p.foam
+  steamTick: (dt) => {
+    const s = get(), p = s.pitcher, have = p.milk + p.foam
     if (p.at !== 'wand' || have < 5) { set({ hint: p.at !== 'wand' ? 'put the pitcher on the steam wand first' : 'the pitcher is empty: hold a milk bottle to fill it' }); return }
     const stretch = p.stretch + dt, f = Math.min(0.55, Math.max(0, (stretch - 0.3) * 0.22))
-    set({ hint: '', pitcher: { ...p, stretch, foam: have * f, milk: have * (1 - f) } }) },
-  pourMilkTick: (dt) => { const s = get(), p = s.pitcher
+    set({ hint: '', pitcher: { ...p, stretch, foam: have * f, milk: have * (1 - f) } })
+  },
+  pourMilkTick: (dt) => {
+    const s = get(), p = s.pitcher
     if (!s.cup) return
     if (p.milk + p.foam < 1) { set({ hint: 'the pitcher is empty' }); return }
     const room = FULL * CAP[s.drink.size] - filled(s.ml), amt = 90 * dt
@@ -194,8 +225,11 @@ export const useShop = create<Shop>((set, get) => ({
     const fromMilk = Math.min(p.milk, amt), fromFoam = Math.min(p.foam, amt - fromMilk), k = Math.min(1, room / Math.max(0.0001, fromMilk + fromFoam))
     const texture = s.texture ?? textureOf(p.stretch), ml = { ...s.ml, milk: s.ml.milk + fromMilk * k, foam: s.ml.foam + fromFoam * k }
     const left = p.milk - fromMilk * k + p.foam - fromFoam * k
-    set({ ml, texture, milkType: p.type, hint: '', drink: { ...derive(s.drink, ml, texture), milkType: p.type },
-      pitcher: { ...p, milk: p.milk - fromMilk * k, foam: p.foam - fromFoam * k, stretch: left < 1 ? 0 : p.stretch } }) },
+    set({
+      ml, texture, milkType: p.type, hint: '', drink: { ...derive(s.drink, ml, texture), milkType: p.type },
+      pitcher: { ...p, milk: p.milk - fromMilk * k, foam: p.foam - fromFoam * k, stretch: left < 1 ? 0 : p.stretch }
+    })
+  },
   // every frame: give the customer at the front an order once they reach the counter
   tick: () => {
     const s = get(), front = cafe.line.peek()

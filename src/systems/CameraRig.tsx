@@ -78,7 +78,7 @@ export function useMouseLook() {
       if (e.button === 0 && (view.mode === 'walk' || view.mode === 'fp')) { const st = stationAt(); if (st) { if (document.pointerLockElement) document.exitPointerLock(); enterStation(st); return } }
       if (view.mode !== 'dollhouse' && view.mode !== 'exterior' && (e.button === 2 || ((view.mode === 'walk' || view.mode === 'fp') && e.button === 0)) && (view.mode !== 'pov' || e.button === 2)) {
         // Chrome refuses a re-lock within ~1 s of letting go (and returns a rejected promise): ignore it, the next click locks
-        try { const p = el.requestPointerLock?.() as unknown as Promise<void> | undefined; p?.catch?.(() => {}) } catch { /* older browsers throw instead */ }
+        try { const p = el.requestPointerLock?.() as unknown as Promise<void> | undefined; p?.catch?.(() => { }) } catch { /* older browsers throw instead */ }
         view.looking = true; return
       }
       grabbed = document.body.style.cursor === 'grab' || document.body.style.cursor === 'grabbing' || document.body.style.cursor === 'pointer'
@@ -90,8 +90,10 @@ export function useMouseLook() {
         // two fingers dragging together: pan the dollhouse; on foot, turn (left/right) and tilt (up/down) the camera
         const m = midOf()
         if (mid && (view.mode === 'walk' || view.mode === 'fp')) { view.yaw -= (m[0] - mid[0]) * 0.006 * view.sens; view.pitch = Math.max(-1.1, Math.min(1.0, view.pitch - (m[1] - mid[1]) * 0.005 * view.sens)) }
-        if (mid && view.mode === 'dollhouse') { const a = view.yaw + view.spin, k = 0.03 * view.zoom, dx = m[0] - mid[0], dy = m[1] - mid[1]
-          view.panX = Math.max(-72, Math.min(72, view.panX - (Math.cos(a) * dx + Math.sin(a) * dy) * k)); view.panZ = Math.max(-30, Math.min(56, view.panZ - (-Math.sin(a) * dx + Math.cos(a) * dy) * k)) }
+        if (mid && view.mode === 'dollhouse') {
+          const a = view.yaw + view.spin, k = 0.03 * view.zoom, dx = m[0] - mid[0], dy = m[1] - mid[1]
+          view.panX = Math.max(-72, Math.min(72, view.panX - (Math.cos(a) * dx + Math.sin(a) * dy) * k)); view.panZ = Math.max(-30, Math.min(56, view.panZ - (-Math.sin(a) * dx + Math.cos(a) * dy) * k))
+        }
         mid = m; return
       }
       if (document.pointerLockElement === el) {
@@ -121,7 +123,8 @@ export function useMouseLook() {
       if (down === 0 && grabbed) return                   // dragging an item, not the view
       const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY
       if (view.mode === 'walk' || view.mode === 'fp') { // drag to look around in Walk / first person: turn all the way round, like any first-person game
-        view.yaw -= dx * 0.005 * view.sens; view.pitch = Math.max(-1.1, Math.min(1.0, view.pitch - dy * 0.004 * view.sens)); return }
+        view.yaw -= dx * 0.005 * view.sens; view.pitch = Math.max(-1.1, Math.min(1.0, view.pitch - dy * 0.004 * view.sens)); return
+      }
       if (!orbit) return                                  // only the dollhouse is dragged round; elsewhere you turn your head with Q / E
       if (down === 0) {
         // pan across the miniature, like sliding a diorama on a table
@@ -140,10 +143,12 @@ export function useMouseLook() {
       // a quick tap (not a drag) on the floor while on foot: walk there
       if (e.pointerType === 'touch' && pts.size === 1 && (view.mode === 'walk' || view.mode === 'fp') && performance.now() - tap0.t < 320 && Math.hypot(e.clientX - tap0.x, e.clientY - tap0.y) < 14) {
         const st = stationAt(); if (st && !grabbed) enterStation(st) // at the bar / cake bench: a tap steps in
-        else { const r = el.getBoundingClientRect(); tapAt.x = ((e.clientX - r.left) / r.width) * 2 - 1; tapAt.y = -((e.clientY - r.top) / r.height) * 2 + 1; tapAt.on = true } }
+        else { const r = el.getBoundingClientRect(); tapAt.x = ((e.clientX - r.left) / r.width) * 2 - 1; tapAt.y = -((e.clientY - r.top) / r.height) * 2 + 1; tapAt.on = true }
+      }
       if (e.button === 2 && document.pointerLockElement === el) document.exitPointerLock()
       if (document.pointerLockElement !== el) view.looking = false
-      pts.delete(e.pointerId); if (pts.size < 2) { pinch = 0; mid = null } down = -1 }
+      pts.delete(e.pointerId); if (pts.size < 2) { pinch = 0; mid = null } down = -1
+    }
     window.addEventListener('pointercancel', pu)
     const zoomBy = (f: number) => { view.zoom = Math.max(view.mode === 'dollhouse' ? 0.35 : view.mode === 'pov' ? 0.45 : 0.6, Math.min(view.mode === 'dollhouse' ? 3.4 : view.mode === 'pov' ? 1.2 : 1.3, view.zoom * f)) } // dollhouse: zoom far enough out to see the whole street
     const wh = (e: WheelEvent) => { e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.1 : 0.9) }
