@@ -54,7 +54,7 @@ function Confirm({ text, yes, onYes, onNo }: { text: string; yes: string; onYes:
   )
 }
 
-export function NewGame({ onBack }: { onBack: () => void }) {
+export function NewGame({ onBack, preset }: { onBack: () => void; preset?: { mode: Mode; diff?: Difficulty } }) {
   const [slot, setSlot] = useState<SlotId | null>(null), [ask, setAsk] = useState<SlotId | null>(null)
   const all = SLOT_IDS.map((n) => summary(n))
   const [zen, setZen] = useState(false)
@@ -65,6 +65,8 @@ export function NewGame({ onBack }: { onBack: () => void }) {
     newGame(slot, mode, undefined, undefined, diff ? { [DIFFICULTY_KEY]: diff } : {}) // the difficulty is part of the new slot from the start
     reloadInto('new')
   }
+  // from the diorama: the mode's already chosen, so picking a slot starts the café straight away
+  const startIn = (n: SlotId) => { if (!preset) return; sfx.tap(); if (summary(n)) deleteSlot(n); newGame(n, preset.mode, undefined, undefined, preset.diff ? { [DIFFICULTY_KEY]: preset.diff } : {}); reloadInto('new') }
   const DIFFS: { id: Difficulty; title: string; sub: string }[] = [
     { id: 'easy', title: 'Easy', sub: 'customers wait as long as it takes' },
     { id: 'normal', title: 'Normal', sub: 'from Day 3 customers notice the wait, and may leave' },
@@ -72,10 +74,10 @@ export function NewGame({ onBack }: { onBack: () => void }) {
   ]
   return (
     <div className="panel slots-panel">
-      <div className="sm-h"><Folder size={26} />{slot ? (zen ? 'How busy should it feel?' : 'Pick how you want to play') : 'Pick a save slot'}<button className="sm-x" onClick={onBack} aria-label="close"><Close size={14} /></button></div>
+      <div className="sm-h"><Folder size={26} />{slot ? (zen ? 'How busy should it feel?' : 'Pick how you want to play') : preset ? `Pick a save slot for your ${preset.mode === 'classic' ? 'Classic' : 'Zen'} café` : 'Pick a save slot'}<button className="sm-x" onClick={onBack} aria-label="close"><Close size={14} /></button></div>
       {!slot && <div className="slots">{all.map((s, i) => {
         const n = SLOT_IDS[i]
-        return <SlotCard key={n} s={s} n={n} pick={!s} onClick={!s ? () => { sfx.tap(); setSlot(n) } : undefined}>
+        return <SlotCard key={n} s={s} n={n} pick={!s} onClick={!s ? () => { sfx.tap(); if (preset) startIn(n); else setSlot(n) } : undefined}>
           {s ? <button className="danger" onClick={(e) => { e.stopPropagation(); setAsk(n) }}>Replace…</button> : <button>Start here</button>}
         </SlotCard>
       })}</div>}
@@ -83,7 +85,7 @@ export function NewGame({ onBack }: { onBack: () => void }) {
         onClick={() => (m.id === 'zen' ? (sfx.tap(), setZen(true)) : begin(m.id))}><b>{m.title}{m.soon && <em className="soon-tag">coming soon</em>}</b><span>{m.sub}</span></button>)}</div>}
       {slot && zen && <div className="modes">{DIFFS.map((d) => <button key={d.id} className="big" data-diff={d.id} onClick={() => begin('zen', d.id)}><b>Zen · {d.title}</b><span>{d.sub}</span></button>)}</div>}
       {ask && <Confirm text={`Replace Slot ${ask}? ${all[ask - 1]?.name || 'Kozie'}'s ${modeLabel(all[ask - 1]?.meta.mode ?? null)} café (Day ${all[ask - 1]?.day}) will be deleted. This can't be undone.`}
-        yes="Yes, replace it" onYes={() => { setSlot(ask); setAsk(null) }} onNo={() => setAsk(null)} />}
+        yes="Yes, replace it" onYes={() => { if (preset) startIn(ask); else setSlot(ask); setAsk(null) }} onNo={() => setAsk(null)} />}
       <div className="row"><button onClick={() => (zen ? setZen(false) : slot ? setSlot(null) : onBack())}>← Back</button></div>
     </div>
   )

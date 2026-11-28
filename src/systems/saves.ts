@@ -39,6 +39,7 @@ export const PROGRESS_KEYS = [
   'bwc.classic', // Classic Mode: today's frozen targets, the Day 3 notice (systems/classic/store.ts)
   'bwc.session', // today, mid-day: open/closed, time left, today's tally (systems/session.ts)
   'bwc.journal', // the Café Journal: one snapshot per completed day (systems/journal.ts)
+  'bwc.story.seen', // this save's own opening comic has played (ui/opening/comics.ts): it never replays by itself
 ] as const
 
 const INDEX = 'bwc.slots', SLOT = (n: SlotId) => `bwc.slot.${n}`, SLOT_BAK = (n: SlotId) => `bwc.backup.slot.${n}`

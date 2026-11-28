@@ -28,7 +28,12 @@ export function tickClock(): number {
   if (now - saved > 10000) { saved = now; save() }
   return hourNow()
 }
+// the opening's diorama lights the world at a chosen hour WITHOUT touching anyone's saved clock: a display-only
+// override, cleared when the diorama closes
+let preview: number | null = null
+export function previewHour(h: number | null) { preview = h }
 export function hourNow(): number {
+  if (preview !== null) return preview
   if (useClock.getState().real) { const d = new Date(); return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 }
   return gameHour
 }

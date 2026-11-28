@@ -65,6 +65,7 @@ import { LookHint } from './ui/LookHint'
 import { useCake } from './systems/cake'
 import { useShop } from './systems/shop'
 import { Menu, quality, type Screen } from './ui/Menu'
+import { Diorama } from './world/Diorama'
 const SNAP = location.search.includes('snap')
 const SHOW_FPS = location.search.includes('fps') // a dev readout, not for players
 ;(window as any).game = { shop: useShop, line: cafeLine } // handy for testing in the console
@@ -170,6 +171,7 @@ export default function App() {
       <Canvas frameloop={SNAP ? 'always' : 'never'} onCreated={(s) => { (window as any).__r3f = s; if (!SNAP) startLoop(s); watchContext(s.gl.domElement) }} flat shadows={quality.high} dpr={quality.high ? [1, 1.5] : 0.75} camera={{ fov: 45, position: [15, 9, 25] }} gl={{ antialias: quality.high, powerPreference: 'high-performance' }}>
         <color attach="background" args={['#dfccf6']} />
         <World />
+        {!SNAP && <Diorama />}
       </Canvas>
       {/* tests (?snap) skip the menus and keep the old mode bar */}
       {SNAP && <div className="hud"><div className="modes">
