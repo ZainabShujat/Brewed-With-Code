@@ -18,6 +18,8 @@ import { CAP, filled, type Topping } from '../data/recipes'
 import { BAR, TOP, BZ, RZ, SPOUT_Y, MACHINE } from './barLayout'
 import { shotTarget, want, judgeShot, judgeSteam, judgeFill, STEAM_ZONES, STEAM_MAX, FILL_ZONE, nextStep, needs, type Step } from '../systems/targets'
 import { liquidMat, surfaceTex, Surface, Stream, WhipSpiral, useCupGeometry, ceramic } from './Liquid'
+import { barSoundsTick, barSoundsStop } from '../systems/barSounds'
+import { preloadBarSounds } from '../systems/sound'
 
 // The playable bar. Coordinates are the counter's local space (the Counter group in Interior).
 // Every station is clickable: R3F casts a ray from the mouse into the scene (raycasting) and
@@ -399,8 +401,9 @@ export function Bar() {
   const pHome: [number, number, number] = pAt === 'wand' ? [WAND[0], TOP + 0.12, WAND[2]] : BAR.pitcher
   // only the tools this order needs are out on the counter (unmounted, not just hidden: invisible meshes still catch clicks)
   const [need, setNeed] = useState(needs), needKey = useRef(JSON.stringify(need))
+  useEffect(() => { preloadBarSounds(); return barSoundsStop }, [])
   useFrame(() => {
-    s().tick(performance.now() / 1000)
+    s().tick(performance.now() / 1000); barSoundsTick()
     const n = needs(), k = JSON.stringify(n); if (k !== needKey.current) { needKey.current = k; setNeed(n) }
   })
   const milkOut = (_m: string) => true // every milk and the jug are always out (the order decides which you use)

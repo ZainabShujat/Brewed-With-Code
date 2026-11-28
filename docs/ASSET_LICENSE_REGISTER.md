@@ -26,6 +26,12 @@ The in-game credits list is `src/data/credits.ts`. Players open it from **Settin
 | Chairs, tables, plants, lamps, clock, jug, register, tea set, cakes, croissant | 3D models | Poly Haven | CC0 | Yes | No | Poly Haven site licence (no file copied) | Yes |
 | Parquet, plaster, marble, walnut, linen, velvet, terrazzo | Textures | Poly Haven | CC0 | Yes | No | `tex/SOURCES.md` | Yes |
 | Café radio: 8 jazz tracks | Music | Kevin MacLeod (incompetech.com) | CC BY 4.0 | Yes | **Yes** | `src/data/credits.ts`, `src/systems/music.ts` | Yes |
+| Coffee grinder #3 → `sfx/grind.mp3` | Sound | DenisChardonnet, BigSoundBank (s2539) | CC0 | Yes | No | https://bigsoundbank.com/coffee-grinder-3-s2539.html | Yes |
+| Electric coffee machine → `sfx/shot.mp3` | Sound | BigSoundBank (s2446) | CC0 | Yes | No | https://bigsoundbank.com/electric-coffee-machine-s2446.html | Yes |
+| Pressure cooker → `sfx/steam.mp3` | Sound | BigSoundBank (s0805) | CC0 | Yes | No | https://bigsoundbank.com/pressure-cooker-s0805.html | Yes |
+| Hot Water in Mug #2 → `sfx/pour.mp3` | Sound | BigSoundBank (s3312) | CC0 | Yes | No | https://bigsoundbank.com/hot-water-in-mug-2-s3312.html | Yes |
+| Short spray → `sfx/spray.mp3` | Sound | BigSoundBank (s0044) | CC0 | Yes | No | https://bigsoundbank.com/short-spray-s0044.html | Yes |
+| Coffee Shop at the Capucins → `sfx/cafe.mp3` | Sound | BigSoundBank (s2561) | CC0 | Yes | No | https://bigsoundbank.com/coffee-shop-at-the-capucins-s2561.html | Yes |
 | Trebuchet MS, Georgia | Fonts | System fonts (not bundled) | n/a, not distributed | n/a | No | CSS only | Yes |
 
 ## Our own assets
@@ -35,7 +41,7 @@ The in-game credits list is `src/data/credits.ts`. Players open it from **Settin
 | Characters, teapot café, town, café furniture built in code | 3D (procedural) | Written in this repo | Ours |
 | Opening comics `public/comics/` | Images | Renders of the game, composited by script (`notes-brain/trailer/comics/`) | Ours |
 | How to Play images `public/howto/` | Images | Game screenshots | Ours |
-| Sound effects | Audio | Synthesised in code (`systems/sound`) | Ours |
+| UI sound effects (bell, chimes, clicks) | Audio | Synthesised in code (`systems/sound`) | Ours |
 | Loading screen, title board, share image (`loading*.webp`, `title-board.webp`, `og.jpg`) | Images | "Concept art", origin not recorded | **Unclear: record how it was made** |
 | App icons `icon*.png`, `icon.svg` | Images | Not recorded | **Unclear: record how it was made** |
 

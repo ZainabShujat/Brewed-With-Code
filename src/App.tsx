@@ -10,6 +10,7 @@ import { useGame, onFoot, type CamMode } from './systems/store'
 import { CameraRig } from './systems/CameraRig'
 import { Exterior } from './world/Exterior'
 import { Interior } from './world/Interior'
+import { cafeAmbienceTick } from './systems/barSounds'
 // import { Hotspots } from './world/Hotspots' (retired: stations come from Take order, views from the view bar)
 import { Barista } from './world/Barista'
 import { TapMarker, PlayerAvatar } from './world/PlayerAvatar'
@@ -94,7 +95,9 @@ export function World() {
   const kozie = useGame((s) => s.kozie)
   // Explore is third person: inside the café the roof cuts away (you look in from above); outside the pot shows
   const [indoors, setIndoors] = useState(true)
-  useFrame(() => { const p = useGame.getState().player, i = Math.hypot(p.x, p.z) < ROOM_R - 0.5; if (i !== indoors) setIndoors(i) })
+  useFrame(() => { const p = useGame.getState().player, i = Math.hypot(p.x, p.z) < ROOM_R - 0.5; if (i !== indoors) setIndoors(i)
+    const m = useGame.getState().mode, inCafe = m === 'pov' || m === 'cake' || m === 'kitchen' || m === 'dollhouse' || ((m === 'walk' || m === 'fp') && i)
+    cafeAmbienceTick(inCafe && !REEL, cafeLine.pool.filter((c) => c.phase !== 'off' && c.phase !== 'out').length) })
   const walkIn = mode === 'walk' && indoors // (first person keeps the roof on: you're inside)
   return (
     <>

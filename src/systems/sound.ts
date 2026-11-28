@@ -1,30 +1,45 @@
-// Tiny synthesised sound kit (Web Audio, no files): grinding, steam hiss, pouring, bell, chimes.
+// The sound kit: real recordings for the coffee bar (loop / once) plus tiny synthesised UI sounds (bell, chimes, clicks).
 let ctx: AudioContext | null = null
 const ac = () => (ctx ??= new AudioContext())
 
-function noise(sec = 2) {
-  const a = ac(), b = a.createBuffer(1, a.sampleRate * sec, a.sampleRate), d = b.getChannelData(0)
-  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+
+// Real recordings for the coffee bar (29 Nov, CC0 from BigSoundBank, trimmed into seamless loops; see
+// docs/ASSET_LICENSE_REGISTER.md): the hand grinder, the espresso pump, the steam hiss, a pour, the cream can.
+// The old filtered-noise loops sounded like static, so they're gone.
+const BASE = (import.meta as unknown as { env: { BASE_URL: string } }).env.BASE_URL
+export type Sample = 'grind' | 'shot' | 'steam' | 'pour' | 'spray' | 'cafe'
+const GAIN: Record<Sample, number> = { grind: 0.5, shot: 0.35, steam: 0.32, pour: 0.55, spray: 0.6, cafe: 0.35 }
+const buffers = new Map<Sample, Promise<AudioBuffer | null>>()
+const sample = (k: Sample) => {
+  let b = buffers.get(k)
+  if (!b) { b = fetch(`${BASE}assets/sfx/${k}.mp3`).then((r) => r.arrayBuffer()).then((d) => ac().decodeAudioData(d)).catch(() => null); buffers.set(k, b) }
   return b
 }
+/** warm the bar's sounds up front so the first shot isn't silent while a file loads */
+export const preloadBarSounds = () => (['grind', 'shot', 'steam', 'pour', 'spray'] as Sample[]).forEach(sample)
 
-// a looping filtered-noise sound you start and stop (held actions)
-export function loop(kind: 'grind' | 'steam' | 'pour' | 'shot') {
+/** a looping recording you start and stop (held actions); fades in and out so it never clicks */
+export function loop(kind: Sample, vol = 1) {
   const a = ac(); if (a.state === 'suspended') a.resume()
-  const src = a.createBufferSource(); src.buffer = noise(); src.loop = true
-  const f = a.createBiquadFilter(), g = a.createGain()
-  if (kind === 'grind') { f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.8; g.gain.value = 0.18 }
-  if (kind === 'steam') { f.type = 'highpass'; f.frequency.value = 3000; g.gain.value = 0.09 }
-  if (kind === 'pour') { f.type = 'lowpass'; f.frequency.value = 600; g.gain.value = 0.22 }
-  if (kind === 'shot') { f.type = 'bandpass'; f.frequency.value = 320; f.Q.value = 2; g.gain.value = 0.25 }
-  src.connect(f).connect(g).connect(a.destination); src.start()
-  // grinder rumble / steam rising pitch
-  let lfo: OscillatorNode | null = null
-  if (kind === 'grind') { lfo = a.createOscillator(); const lg = a.createGain(); lfo.frequency.value = 38; lg.gain.value = 300; lfo.connect(lg).connect(f.frequency); lfo.start() }
+  const g = a.createGain(); g.gain.value = 0; g.connect(a.destination)
+  let src: AudioBufferSourceNode | null = null, stopped = false
+  sample(kind).then((buf) => {
+    if (!buf || stopped) return
+    src = a.createBufferSource(); src.buffer = buf; src.loop = true; src.connect(g)
+    src.start(0, Math.random() * buf.duration) // start somewhere new each time, so repeats don't sound identical
+    g.gain.setTargetAtTime(GAIN[kind] * vol * (kind === 'cafe' ? 0 : 1), a.currentTime, 0.04)
+  })
   return {
-    set: (k: number) => { if (kind === 'steam') f.frequency.value = 2200 + k * 3000; if (kind === 'pour') f.frequency.value = 400 + k * 900 },
-    stop: () => { g.gain.setTargetAtTime(0, a.currentTime, 0.05); setTimeout(() => { src.stop(); lfo?.stop() }, 200) },
+    set: (k: number) => { if (src) src.playbackRate.value = 0.9 + k * 0.2 },
+    /** 0..1 on top of the sound's own level */
+    gain: (v: number) => { if (src) g.gain.setTargetAtTime(GAIN[kind] * vol * v, a.currentTime, 0.2) },
+    stop: () => { stopped = true; g.gain.setTargetAtTime(0, a.currentTime, 0.06); setTimeout(() => { try { src?.stop() } catch { /* never started */ } g.disconnect() }, 400) },
   }
+}
+/** a recording played once */
+export function once(kind: Sample, vol = 1) {
+  const a = ac(); if (a.state === 'suspended') a.resume()
+  sample(kind).then((buf) => { if (!buf) return; const src = a.createBufferSource(), g = a.createGain(); g.gain.value = GAIN[kind] * vol; src.buffer = buf; src.connect(g).connect(a.destination); src.start() })
 }
 
 // a real button click (21 Nov): a crisp filtered tick + a tiny low 'thock', like pressing a physical key.
