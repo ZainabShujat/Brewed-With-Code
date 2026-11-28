@@ -48,9 +48,13 @@ export const Book = (p: P) => <Svg {...p}><path d="M4 8 c4 -2 9 -2 12 1 c3 -3 8 
 
 /** each pantry ingredient's picture */
 export const INGREDIENT_ICON: Record<IngredientId, (p: P) => JSX.Element> = {
-  beans: Beans, chocSauce: Sauce, milkWhole: Milk, milkOat: Milk, milkAlmond: Milk, cream: Cream, butter: Butter,
+  beans: Beans, chocSauce: Sauce,
+  vanilla: Sauce, caramel: Sauce, hazelnut: Sauce, brownSugar: Sauce, strawberrySyrup: Strawberry,
+  matcha: Spice, chai: Spice,
+  milkWhole: Milk, milkOat: Milk, milkAlmond: Milk, cream: Cream, butter: Butter,
   flour: Flour, sugar: Sugar, eggs: Egg, jam: Jam, sprinkles: Sprinkles, cocoa: Cocoa, cinnamon: Spice,
   strawberries: Strawberry, cherries: Cherry, candles: Candle,
+  caramelDrizzle: Sauce, marshmallow: Cream, cookieCrumbs: Cocoa, nutCrumble: Spice,
 }
 export const IngIcon = ({ id, ...p }: P & { id: IngredientId }) => { const I = INGREDIENT_ICON[id]; return <I {...p} /> }
 export const STATION_ICON: Record<Station, (p: P) => JSX.Element> = { bar: Cup, kitchen: Bowl, cake: CakeIcon }
