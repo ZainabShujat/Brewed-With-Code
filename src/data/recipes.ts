@@ -10,14 +10,20 @@
 
 export type Milk = 'none' | 'steamed' | 'foamy' | 'micro'
 export type MilkType = 'whole' | 'oat' | 'almond'
-export type Topping = 'none' | 'cocoa' | 'cinnamon' | 'sprinkles' | 'whipped'
+export type Base = 'none' | 'matcha' | 'chai'
+export type Syrup = 'none' | 'vanilla' | 'caramel' | 'hazelnut' | 'brownSugar' | 'strawberry'
+export type Drizzle = 'none' | 'chocolate' | 'caramel'
+export type Topping = 'none' | 'cocoa' | 'cinnamon' | 'sprinkles' | 'whipped' | 'marshmallow' | 'cookieCrumbs' | 'nutCrumble'
 export type CupSize = 'small' | 'medium' | 'large'
 
 export type Drink = {
   size: CupSize          // which glass from the shelf
   shots: number          // espresso shots pulled
   water: boolean         // hot water added (americano)
-  chocolate: boolean     // chocolate sauce (mocha)
+  chocolate: boolean     // chocolate sauce (mocha / hot chocolate)
+  base?: Base            // matcha or chai base
+  syrup?: Syrup          // flavoured syrup pump
+  drizzle?: Drizzle      // sauce drizzle on top
   milk: Milk             // how the milk was steamed
   milkType: MilkType
   topping: Topping
@@ -25,7 +31,7 @@ export type Drink = {
 
 export type Recipe = { id: string; name: string; price: number; base: Drink; note: string }
 
-const D = (p: Partial<Drink>): Drink => ({ size: 'medium', shots: 2, water: false, chocolate: false, milk: 'none', milkType: 'whole', topping: 'none', ...p })
+const D = (p: Partial<Drink>): Drink => ({ size: 'medium', shots: 2, water: false, chocolate: false, base: 'none', syrup: 'none', drizzle: 'none', milk: 'none', milkType: 'whole', topping: 'none', ...p })
 
 export const RECIPES: Recipe[] = [
   { id: 'espresso', name: 'Espresso', price: 3, base: D({}), note: '2 shots, that\'s it' },
@@ -34,6 +40,10 @@ export const RECIPES: Recipe[] = [
   { id: 'cappuccino', name: 'Cappuccino', price: 5, base: D({ milk: 'foamy', topping: 'cocoa' }), note: '2 shots + thick foam, cocoa dust' },
   { id: 'flatwhite', name: 'Flat White', price: 5, base: D({ milk: 'micro' }), note: '2 shots + a little velvety microfoam' },
   { id: 'mocha', name: 'Mocha', price: 6, base: D({ chocolate: true, milk: 'steamed', topping: 'whipped' }), note: '2 shots + chocolate + milk, whipped cream' },
+  { id: 'hotchocolate', name: 'Hot Chocolate', price: 5, base: D({ shots: 0, chocolate: true, milk: 'steamed', topping: 'marshmallow' }), note: 'chocolate + steamed milk + marshmallows' },
+  { id: 'matchalatte', name: 'Matcha Latte', price: 6, base: D({ shots: 0, base: 'matcha', milk: 'steamed' }), note: 'matcha + steamed milk' },
+  { id: 'chailatte', name: 'Chai Latte', price: 6, base: D({ shots: 0, base: 'chai', milk: 'steamed', topping: 'cinnamon' }), note: 'spiced chai + steamed milk, cinnamon' },
+  { id: 'strawberrymilk', name: 'Strawberry Milk', price: 5, base: D({ shots: 0, syrup: 'strawberry', milk: 'steamed' }), note: 'strawberry syrup + steamed milk' },
 ]
 
 // customers sometimes customise: oat/almond milk, an extra shot, a different topping
@@ -45,7 +55,7 @@ export function randomOrder(rand: () => number = Math.random, pool: Recipe[] = R
   want.size = r.id === 'espresso' ? 'small' : (['small', 'medium', 'large'] as const)[Math.floor(rand() * 3)]
   const extras: string[] = []
   if (want.milk !== 'none' && rand() < 0.4) { want.milkType = rand() < 0.5 ? 'oat' : 'almond'; extras.push(`${want.milkType} milk`) }
-  if (rand() < 0.25) { want.shots = 3; extras.push('extra shot') }
+  if (want.shots > 0 && rand() < 0.25) { want.shots = 3; extras.push('extra shot') }
   if (want.milk !== 'none' && want.topping === 'none' && rand() < 0.3) { want.topping = rand() < 0.5 ? 'cinnamon' : 'sprinkles'; extras.push(want.topping) }
   return { recipe: r, want, label: [`${want.size[0].toUpperCase()}${want.size.slice(1)} ${r.name}`, ...extras].join(' · ') }
 }
@@ -57,14 +67,17 @@ export function score(made: Drink, want: Drink) {
   if (made.shots !== want.shots) misses.push(`${want.shots} shots`)
   if (made.water !== want.water) misses.push(want.water ? 'hot water' : 'no water')
   if (made.chocolate !== want.chocolate) misses.push(want.chocolate ? 'chocolate' : 'no chocolate')
+  if ((made.base ?? 'none') !== (want.base ?? 'none')) misses.push(want.base && want.base !== 'none' ? want.base : 'no tea base')
+  if ((made.syrup ?? 'none') !== (want.syrup ?? 'none')) misses.push(want.syrup && want.syrup !== 'none' ? `${want.syrup} syrup` : 'no syrup')
   if (made.milk !== want.milk) misses.push(want.milk === 'none' ? 'no milk' : `${want.milk} milk`)
   else if (want.milk !== 'none' && made.milkType !== want.milkType) misses.push(`${want.milkType} milk`)
+  if ((made.drizzle ?? 'none') !== (want.drizzle ?? 'none')) misses.push(want.drizzle && want.drizzle !== 'none' ? `${want.drizzle} drizzle` : 'no drizzle')
   if (made.topping !== want.topping) misses.push(want.topping === 'none' ? 'no topping' : want.topping)
   const pct = Math.max(0, 100 - misses.length * 25)
   return { pct, misses }
 }
 
-export const EMPTY: Drink = { size: 'medium', shots: 0, water: false, chocolate: false, milk: 'none', milkType: 'whole', topping: 'none' }
+export const EMPTY: Drink = { size: 'medium', shots: 0, water: false, chocolate: false, base: 'none', syrup: 'none', drizzle: 'none', milk: 'none', milkType: 'whole', topping: 'none' }
 
 // ── made by hand: real amounts (ml) ──
 // What's actually in the glass. The Drink fields above (shots, milk, …) are derived from these, so scoring and the
@@ -95,10 +108,14 @@ export function coverage(grains: [number, number][]) {
 export type Stations = { brew: number; milk: number | null; finish: number | null; service: number }
 export function stationStars(made: Drink, want: Drink, c: Contents, grains: [number, number][], patience: number): Stations {
   const off = Math.abs(c.espresso - want.shots * SHOT_ML)
-  const brew = !want.shots ? 3 : made.shots !== want.shots && off > 15 ? 1 : off <= 6 ? 3 : off <= 15 ? 2 : 1
+  const brew = (want.base ?? 'none') !== 'none'
+    ? ((made.base ?? 'none') === want.base ? 3 : 1)
+    : !want.shots ? 3 : made.shots !== want.shots && off > 15 ? 1 : off <= 6 ? 3 : off <= 15 ? 2 : 1
   const milk = want.milk === 'none' ? null : made.milk === want.milk ? (made.milkType === want.milkType ? 3 : 2) : made.milk === 'none' ? 1 : 2
-  const finish = want.topping === 'none' ? null : made.topping !== want.topping ? 1
-    : want.topping === 'whipped' || !grains.length ? 3 : coverage(grains) >= 0.45 ? 3 : 2
+  const needsFinish = want.topping !== 'none' || (want.syrup ?? 'none') !== 'none' || (want.drizzle ?? 'none') !== 'none'
+  const finishWrong = made.topping !== want.topping || (made.syrup ?? 'none') !== (want.syrup ?? 'none') || (made.drizzle ?? 'none') !== (want.drizzle ?? 'none')
+  const finish = !needsFinish ? null : finishWrong ? 1
+    : want.topping === 'none' || want.topping === 'whipped' || want.topping === 'marshmallow' || !grains.length ? 3 : coverage(grains) >= 0.45 ? 3 : 2
   const service = patience > 0.6 ? 3 : patience > 0.3 ? 2 : 1
   return { brew, milk, finish, service }
 }

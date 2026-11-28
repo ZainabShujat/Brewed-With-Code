@@ -2,11 +2,11 @@ import { useLearned } from './learned'
 import { create } from 'zustand'
 import { useTutorial, tutorialOrder } from './tutorial'
 import { menuOrder } from './orders'
-import { stationStars, EMPTY, randomOrder, score, craft as craftScore, CAP, SHOT_ML, NO_CONTENTS, filled, type Contents, type Drink, type MilkType, type Order, type Topping } from '../data/recipes'
+import { stationStars, EMPTY, randomOrder, score, craft as craftScore, CAP, SHOT_ML, NO_CONTENTS, filled, type Base, type Contents, type Drink, type Drizzle, type MilkType, type Order, type Syrup, type Topping } from '../data/recipes'
 import { cafe } from '../world/Customers'
 import { useDay } from './day'
 import { usePantry } from './pantry'
-import { USE, milkId } from '../data/ingredients'
+import { USE, milkId, type IngredientId } from '../data/ingredients'
 import { toRose } from './money'
 import { rules } from './modes'
 import { moodOf, payFactor, badReview } from './classic/service'
@@ -46,6 +46,9 @@ type Shop = {
   shot: () => void
   water: () => void
   choc: () => void
+  addBase: (b: Exclude<Base, 'none'>) => void
+  addSyrup: (sy: Exclude<Syrup, 'none'>) => void
+  addDrizzle: (dr: Exclude<Drizzle, 'none'>) => void
   milk: (kind: Drink['milk']) => void
   pickMilk: (t: MilkType) => void
   top: (t: Topping) => void
@@ -125,6 +128,21 @@ export const useShop = create<Shop>((set, get) => ({
   },
   water: () => { const s = get(); if (!s.cup || s.drink.water) return; const ml = { ...s.ml, water: Math.max(0, FULL * CAP[s.drink.size] - filled(s.ml)) } /* hot water tops the glass up to the brim */; set({ ml, drink: derive(s.drink, ml, s.texture), pours: [...s.pours, pour('water', '#bfe3f2')] }) },
   choc: () => { const s = get(); if (!s.cup || s.drink.chocolate) return; if (!P().use('chocSauce', USE.chocPerDrink)) return; const ml = { ...s.ml, choc: 20 }; set({ ml, drink: derive(s.drink, ml, s.texture), pours: [...s.pours, pour('choc', '#3b1d12')] }) },
+  addBase: (b) => { const s = get(); if (!s.cup || (s.drink.base && s.drink.base !== 'none')) return
+    const qty = b === 'matcha' ? USE.matchaPerDrink : USE.chaiPerDrink
+    if (!P().use(b, qty)) return
+    const col = b === 'matcha' ? '#6fa864' : '#b87a46'
+    set({ drink: { ...s.drink, base: b }, pours: [...s.pours, pour('sprinkle', col, b)] }) },
+  addSyrup: (sy) => { const s = get(); if (!s.cup || (s.drink.syrup && s.drink.syrup !== 'none')) return
+    const ing: IngredientId = sy === 'strawberry' ? 'strawberrySyrup' : sy
+    if (!P().use(ing, USE.syrupPerDrink)) return
+    const col = sy === 'strawberry' ? '#f082a4' : sy === 'caramel' ? '#c98038' : sy === 'brownSugar' ? '#8c4c24' : sy === 'hazelnut' ? '#a67449' : '#f3e2b8'
+    set({ drink: { ...s.drink, syrup: sy }, pours: [...s.pours, pour('choc', col, `syrup-${sy}`)] }) },
+  addDrizzle: (dr) => { const s = get(); if (!s.cup || (s.drink.drizzle && s.drink.drizzle !== 'none')) return
+    const ing: IngredientId = dr === 'caramel' ? 'caramelDrizzle' : 'chocSauce'
+    if (!P().use(ing, USE.drizzlePerDrink)) return
+    const col = dr === 'caramel' ? '#c97a28' : '#3b1d12'
+    set({ drink: { ...s.drink, drizzle: dr }, pours: [...s.pours, pour('choc', col, `drizzle-${dr}`)] }) },
   // one-click milk (reels and the old flow): tops the glass up to ~90% with milk of that texture
   milk: (kind) => {
     const s = get(); if (!s.cup || s.drink.milk !== 'none' || kind === 'none') return

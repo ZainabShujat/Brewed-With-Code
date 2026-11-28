@@ -10,7 +10,8 @@ test('every random drink order is makeable', () => {
     const o = randomOrder()
     assert.ok(['small', 'medium', 'large'].includes(o.want.size))
     if (o.recipe.id === 'espresso') assert.equal(o.want.size, 'small')
-    assert.ok(o.want.shots >= 1 && o.want.shots <= 4)
+    if (o.recipe.base.shots > 0) assert.ok(o.want.shots >= 1 && o.want.shots <= 4)
+    else { assert.equal(o.want.shots, 0); assert.ok(o.want.chocolate || (o.want.base && o.want.base !== 'none') || (o.want.syrup && o.want.syrup !== 'none')) }
     assert.ok(o.label.length > 0)
   }
 })

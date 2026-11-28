@@ -28,16 +28,24 @@ export type MenuItem = {
 const M = 'medium' as const
 function drink(r: Recipe, icon: string, minutes: number, unlockDay = 1, tier: TierId = 1): MenuItem {
   const b = r.base, shotMl = b.shots * SHOT_ML, milk = b.milk !== 'none' ? CAP[M] - shotMl - (b.chocolate ? 20 : 0) : 0
-  const ing: Line[] = [{ id: 'beans', qty: Math.round(shotMl * USE.beansPerMl), role: `ground for ${b.shots} espresso shots (${shotMl} ml)` }]
+  const ing: Line[] = []
+  if (b.shots > 0) ing.push({ id: 'beans', qty: Math.round(shotMl * USE.beansPerMl), role: `ground for ${b.shots} espresso shots (${shotMl} ml)` })
+  if (b.base === 'matcha') ing.push({ id: 'matcha', qty: USE.matchaPerDrink, role: 'whisked matcha base' })
+  if (b.base === 'chai') ing.push({ id: 'chai', qty: USE.chaiPerDrink, role: 'spiced chai base' })
   if (b.chocolate) ing.push({ id: 'chocSauce', qty: USE.chocPerDrink, role: 'chocolate sauce in the bottom of the glass' })
+  if (b.syrup === 'strawberry') ing.push({ id: 'strawberrySyrup', qty: USE.syrupPerDrink, role: 'sweet strawberry syrup' })
+  else if (b.syrup && b.syrup !== 'none') ing.push({ id: b.syrup, qty: USE.syrupPerDrink, role: `${b.syrup} syrup` })
   if (milk) ing.push({ id: 'milkWhole', qty: milk, role: b.milk === 'foamy' ? 'steamed into a thick foam cap' : b.milk === 'micro' ? 'steamed into silky microfoam' : 'steamed and poured in' })
   if (b.topping === 'whipped') ing.push({ id: 'cream', qty: USE.whipCream, role: 'whipped cream on top' })
-  else if (b.topping !== 'none') ing.push({ id: b.topping as IngredientId, qty: USE.topping[b.topping], role: 'dusted on top' })
-  const steps: Step[] = [{ at: 'bar', text: 'put a glass on the mat', equipment: 'glass' }, { at: 'bar', text: `hold the machine to pull ${b.shots} shots, pour them in`, equipment: 'espresso machine' }]
+  else if (b.topping !== 'none') ing.push({ id: b.topping as IngredientId, qty: USE.topping[b.topping], role: 'on top' })
+  const steps: Step[] = [{ at: 'bar', text: 'put a glass on the mat', equipment: 'glass' }]
+  if (b.shots > 0) steps.push({ at: 'bar', text: `hold the machine to pull ${b.shots} shots, pour them in`, equipment: 'espresso machine' })
+  if (b.base && b.base !== 'none') steps.push({ at: 'bar', text: `add ${b.base} powder` })
   if (b.water) steps.push({ at: 'bar', text: 'top up with hot water', equipment: 'kettle' })
   if (b.chocolate) steps.push({ at: 'bar', text: 'add the chocolate sauce' })
+  if (b.syrup && b.syrup !== 'none') steps.push({ at: 'bar', text: `pump ${b.syrup} syrup on the finishing counter` })
   if (milk) steps.push({ at: 'bar', text: 'fill the jug with milk, steam it at the wand, pour', equipment: 'milk jug + steam wand' })
-  if (b.topping !== 'none') steps.push({ at: 'bar', text: b.topping === 'whipped' ? 'add whipped cream' : `dust with ${b.topping}` })
+  if (b.topping !== 'none') steps.push({ at: 'bar', text: b.topping === 'whipped' ? 'add whipped cream' : `add ${b.topping}` })
   steps.push({ at: 'bar', text: 'drag it onto the pass to serve' })
   return { id: r.id, name: r.name, category: 'hot', icon, price: r.price, about: r.note, ingredients: ing, steps, minutes, unlockDay, tier, stations: ['bar'], order: { kind: 'drink', recipe: r } }
 }
@@ -63,9 +71,15 @@ function cake(sponge: 'vanilla' | 'chocolate' | 'strawberry', name: string, icon
   }
 }
 
-const ICON: Record<string, string> = { espresso: '☕', americano: '🍵', latte: '🥛', cappuccino: '☁️', flatwhite: '🤍', mocha: '🍫' }
+const ICON: Record<string, string> = {
+  espresso: '☕', americano: '🍵', latte: '🥛', cappuccino: '☁️', flatwhite: '🤍', mocha: '🍫',
+  hotchocolate: '🍫', matchalatte: '🍵', chailatte: '🫖', strawberrymilk: '🍓',
+}
+const DRINK_TIER: Record<string, [number, TierId]> = {
+  hotchocolate: [3, 2], matchalatte: [5, 3], chailatte: [5, 3], strawberrymilk: [5, 3],
+}
 export const MENU: MenuItem[] = [
-  ...RECIPES.map((r) => drink(r, ICON[r.id] ?? '☕', r.id === 'espresso' ? 1 : 2)),
+  ...RECIPES.map((r) => { const [ud, tr] = DRINK_TIER[r.id] ?? [1, 1 as TierId]; return drink(r, ICON[r.id] ?? '☕', r.id === 'espresso' ? 1 : 2, ud, tr) }),
   cake('vanilla', 'Vanilla Layer Cake', '🎂', 'light vanilla sponge in layers'),
   cake('chocolate', 'Chocolate Layer Cake', '🍫', 'rich cocoa sponge, the town favourite'),
   cake('strawberry', 'Strawberry Layer Cake', '🍓', 'pink sponge with real strawberries'),
