@@ -29,13 +29,35 @@ export const BAR = {
   whip: [0.93, TOP + 0.17, RZ] as V3,
   syrups: [1.1, 1.24],
   shelf: { x: 1.66, stacks: [1.44, 1.66, 1.88] },
-  pass: [1.48, TOP + 0.06, BZ] as V3,                // where a finished drink goes (the bell)
+  pass: [2.40, TOP + 0.06, BZ] as V3,                // inner L-corner: reachable from both prep and finish views
 }
 // the barista's camera frames this workstation (not the whole 5.6 m counter)
 export const BAR_VIEW = { x: 0.1, eyeY: 2.85, eyeZ: -9.6, lookY: 1.3, lookZ: -6.95 } // 28 Nov: shifted toward the espresso machine and back a touch, so the machine (shot + steam) is in the view, not off its edge // 19 Nov: back + up a touch, so the customer you're serving shows over the (lowered) pastry case
 // the 90-degree finishing wing (barista stands in the back aisle and pivots +x)
 export const BAR_FINISH_VIEW = { eyeX: 0.55, eyeY: 2.85, eyeZ: -8.5, lookX: 3.15, lookY: 1.3, lookZ: -8.5 }
-// finishing wing coaster & prototype stations (counter-local space)
+// finishing wing coaster & stations (counter-local space)
 export const FINISH_CUP: V3 = [2.88, TOP + 0.06, -4.3]
-export const WING_SYRUP: V3 = [3.60, TOP + 0.14, -4.83]
-export const WING_TOPPING: V3 = [3.60, TOP + 0.13, -3.70]
+export const WING_SYRUPS = [
+  { id: 'vanilla', label: 'vanilla', color: '#f3e2b8', z: -5.35 },
+  { id: 'caramel', label: 'caramel', color: '#c98038', z: -5.09 },
+  { id: 'hazelnut', label: 'hazelnut', color: '#a67449', z: -4.83 },
+  { id: 'brownSugar', label: 'brown sugar', color: '#8c4c24', z: -4.57 },
+  { id: 'strawberry', label: 'strawberry', color: '#f082a4', z: -4.31 },
+] as const
+export const WING_SHAKERS = [
+  { id: 'cocoa', label: 'cocoa', color: '#5b2e1c', z: -3.95 },
+  { id: 'cinnamon', label: 'cinnamon', color: '#b0602a', z: -3.70 },
+  { id: 'sprinkles', label: 'sprinkles', color: '#ff7fb6', z: -3.45 },
+  { id: 'cookieCrumbs', label: 'cookies', color: '#5a3424', z: -3.20 },
+  { id: 'nutCrumble', label: 'nuts', color: '#c79557', z: -2.95 },
+] as const
+export const WING_MID = {
+  caramelDrizzle: [3.28, TOP + 0.14, -4.75] as V3,
+  chocDrizzle: [3.28, TOP + 0.14, -4.45] as V3,
+  whipped: [3.28, TOP + 0.17, -4.05] as V3,
+  marshmallow: [3.28, TOP + 0.13, -3.72] as V3,
+}
+export const PREP_BASES = {
+  matcha: [0.22, TOP + 0.13, RZ] as V3,
+  chai: [0.48, TOP + 0.13, RZ] as V3,
+}

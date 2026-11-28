@@ -15,7 +15,7 @@ import { RBox } from './Soft'
 import { Model } from './Models'
 import { SHOT_FILL, textureOf, FULL } from '../systems/shop'
 import { CAP, filled, type Topping } from '../data/recipes'
-import { BAR, BAR_FINISH_VIEW, FINISH_CUP, WING_SYRUP, WING_TOPPING, TOP, BZ, RZ, SPOUT_Y, MACHINE } from './barLayout'
+import { BAR, BAR_FINISH_VIEW, FINISH_CUP, WING_SYRUPS, WING_SHAKERS, WING_MID, PREP_BASES, TOP, BZ, RZ, SPOUT_Y, MACHINE } from './barLayout'
 import { shotTarget, want, judgeShot, judgeGrind, judgeSteam, judgeFill, STEAM_ZONES, STEAM_MAX, FILL_ZONE, nextStep, needs, type Step } from '../systems/targets'
 import { liquidMat, surfaceTex, Surface, Stream, WhipSpiral, useCupGeometry, ceramic } from './Liquid'
 import { barSoundsTick, barSoundsStop } from '../systems/barSounds'
@@ -394,14 +394,15 @@ function Caddy() {
     </group>
   )
 }
-function Shaker({ x, label, color, at }: { x: number; label: string; color: string; onClick?: () => void; at?: [number, number, number] }) {
+function Shaker({ x, label, text, color, at }: { x: number; label: string; text?: string; color: string; onClick?: () => void; at?: [number, number, number] }) {
   const size = useShop((st) => st.drink.size), home: [number, number, number] = at ?? [x, TOP + 0.13, RZ]
   return (
-    <Grab id={label} tip={`${label}: click, then hold over your glass to shake`} pos={home} size={[0.22, 0.32, 0.22]} drops={{ cup: () => startShake(label as Topping) }} holdDrops={['cup']}>
+    <Grab id={label} tip={`${text ?? label}: click, then hold over your glass to shake`} pos={home} size={[0.22, 0.32, 0.22]} drops={{ cup: () => startShake(label as Topping) }} holdDrops={['cup']}>
       <Flyer kind="sprinkle" tag={label} home={home} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
         <mesh position={[0, -0.02, 0]} material={glass()}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
         <mesh position={[0, -0.04, 0]} material={mat(color)}><cylinderGeometry args={[0.054, 0.054, 0.12, 16]} /></mesh>
         <mesh position={[0, 0.09, 0]} material={mat(C.steel)}><cylinderGeometry args={[0.06, 0.06, 0.05, 16]} /></mesh>
+        {text && <Label text={text} y={-0.14} z={0} />}
       </Flyer>
     </Grab>
   )
@@ -461,19 +462,26 @@ export function Bar() {
           <mesh position={[-0.085, 0.1, 0]} rotation={[0, 0, 0.6]} material={mat(C.steel)}><coneGeometry args={[0.025, 0.06, 8]} /></mesh>
         </Flyer>
       </Grab>}
-      {/* the extras caddy (back row): toppings, sauce, cream */}
+      {/* the prep bases caddy (back row): matcha, chai, chocolate sauce */}
       <Caddy />
-      {topOut('cocoa') && <Shaker x={0} at={inTray('sprinkles', -0.3, 0.39)} label="cocoa" color="#5b2e1c" />}
-      {topOut('cinnamon') && <Shaker x={0} at={inTray('sprinkles', 0, 0.39)} label="cinnamon" color="#b0602a" />}
-      {topOut('sprinkles') && <Shaker x={0} at={inTray('sprinkles', 0.3, 0.39)} label="sprinkles" color={C.counter} />}
-      <HandShake />
-      {topOut('whipped') && <Grab id="whipped" tip="whipped cream: pick it up, then your glass" pos={WHIP_AT} size={[0.16, 0.38, 0.16]} onClick={() => { s().top('whipped'); useDrawers.getState().close() }} drops={{ cup: () => { s().top('whipped'); useDrawers.getState().close() } }}>
-        <Flyer kind="whip" home={WHIP_AT} act="invert" side={0} above={glassTop(size) + 0.25}>
-          <mesh material={mat(C.white)}><cylinderGeometry args={[0.05, 0.05, 0.26, 16]} /></mesh>
-          <mesh position={[0, 0.16, 0]} material={mat(C.steel)}><coneGeometry args={[0.035, 0.07, 10]} /></mesh>
+      <Grab id="matcha" tip="matcha powder: click or drag onto your glass" pos={PREP_BASES.matcha} size={[0.2, 0.3, 0.2]}
+        onClick={() => s().addBase('matcha')} drops={{ cup: () => s().addBase('matcha') }}>
+        <Flyer kind="sprinkle" tag="matcha" home={PREP_BASES.matcha} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
+          <mesh position={[0, -0.02, 0]} material={mat('#6fa864')}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
+          <mesh position={[0, 0.08, 0]} material={mat(C.steel)}><cylinderGeometry args={[0.062, 0.062, 0.04, 16]} /></mesh>
+          <Label text="matcha" y={-0.14} z={-0.12} />
         </Flyer>
-      </Grab>}
-      {/* chocolate sauce + hot-water kettle */}
+      </Grab>
+      <Grab id="chai" tip="chai spice: click or drag onto your glass" pos={PREP_BASES.chai} size={[0.2, 0.3, 0.2]}
+        onClick={() => s().addBase('chai')} drops={{ cup: () => s().addBase('chai') }}>
+        <Flyer kind="sprinkle" tag="chai" home={PREP_BASES.chai} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
+          <mesh position={[0, -0.02, 0]} material={mat('#b87a46')}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
+          <mesh position={[0, 0.08, 0]} material={mat(C.steel)}><cylinderGeometry args={[0.062, 0.062, 0.04, 16]} /></mesh>
+          <Label text="chai" y={-0.14} z={-0.12} />
+        </Flyer>
+      </Grab>
+      <HandShake />
+      {/* chocolate sauce (prep base) + hot-water kettle */}
       {inDrawer('choc') && <Grab id="choc" tip="chocolate sauce: pick it up, then your glass" pos={CHOC_AT} size={[0.18, 0.32, 0.18]} onClick={() => { s().choc(); useDrawers.getState().close() }} drops={{ cup: () => { s().choc(); useDrawers.getState().close() } }}>
         <Flyer kind="choc" home={CHOC_AT} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
           <mesh material={mat('#5a3424', { rough: 0.3 })}><cylinderGeometry args={[0.055, 0.06, 0.22, 16]} /></mesh>
@@ -515,25 +523,53 @@ export function Bar() {
         </Flyer>
       </Grab>
       <group position={SHOT_HOME}><MachineStream /></group>
-      {/* flavour syrups on the back row (Sketchfab, CC BY: oparaskos) */}
-      {BAR.syrups.map((x, i) => <Model key={x} name="sf:syrup" fit={0.36} pos={[x, TOP - 0.06, RZ + 0.05]} rot={[0, i * 0.8, 0]} />)}
-      {/* V1.1 L-counter prototype: one syrup pump + one topping shaker on the finishing wing */}
-      <Grab id="proto-syrup" tip="vanilla syrup (prototype): click or drag onto your glass" pos={WING_SYRUP} size={[0.18, 0.38, 0.18]}
-        onClick={() => protoFinish('vanilla syrup', '#f3e2b8', 'choc')} drops={{ cup: () => protoFinish('vanilla syrup', '#f3e2b8', 'choc') }}>
-        <Flyer kind="choc" tag="proto-syrup" home={WING_SYRUP} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
-          <group rotation={[0, -Math.PI / 2, 0]}><Model name="sf:syrup" fit={0.36} pos={[0, -0.18, 0]} /></group>
-          <Label text="vanilla" y={-0.16} z={0} />
+      {/* ── 90° Finishing Wing: 5 syrups, 2 drizzles, whipped cream, marshmallows & 5 shakers/crumbles ── */}
+      {WING_SYRUPS.map((sy) => {
+        const pos: [number, number, number] = [3.60, TOP + 0.14, sy.z]
+        return (
+          <Grab key={sy.id} id={`syrup-${sy.id}`} tip={`${sy.label} syrup: click or drag onto your glass`} pos={pos} size={[0.16, 0.38, 0.16]}
+            onClick={() => s().addSyrup(sy.id)} drops={{ cup: () => s().addSyrup(sy.id) }}>
+            <Flyer kind="choc" tag={`syrup-${sy.id}`} home={pos} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
+              <group rotation={[0, -Math.PI / 2, 0]}><Model name="sf:syrup" fit={0.36} pos={[0, -0.18, 0]} /></group>
+              <mesh position={[0, -0.02, 0]} material={mat(sy.color)}><cylinderGeometry args={[0.048, 0.048, 0.08, 14]} /></mesh>
+              <Label text={sy.label} y={-0.16} z={0} />
+            </Flyer>
+          </Grab>
+        )
+      })}
+      <Grab id="drizzle-caramel" tip="caramel drizzle: click or drag onto your glass" pos={WING_MID.caramelDrizzle} size={[0.18, 0.32, 0.18]}
+        onClick={() => s().addDrizzle('caramel')} drops={{ cup: () => s().addDrizzle('caramel') }}>
+        <Flyer kind="choc" tag="drizzle-caramel" home={WING_MID.caramelDrizzle} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
+          <mesh material={mat('#c97a28', { rough: 0.3 })}><cylinderGeometry args={[0.055, 0.06, 0.22, 16]} /></mesh>
+          <mesh position={[0, 0.14, 0]} material={mat('#f2c66a')}><coneGeometry args={[0.035, 0.07, 10]} /></mesh>
+          <Label text="caramel" y={-0.15} z={0} />
         </Flyer>
       </Grab>
-      <Grab id="proto-topping" tip="cookie crumbs (prototype): click or drag onto your glass" pos={WING_TOPPING} size={[0.22, 0.32, 0.22]}
-        onClick={() => protoFinish('cookie crumbs', '#8a5a34', 'sprinkle')} drops={{ cup: () => protoFinish('cookie crumbs', '#8a5a34', 'sprinkle') }}>
-        <Flyer kind="sprinkle" tag="proto-topping" home={WING_TOPPING} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
-          <mesh position={[0, -0.02, 0]} material={glass()}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
-          <mesh position={[0, -0.04, 0]} material={mat('#8a5a34')}><cylinderGeometry args={[0.054, 0.054, 0.12, 16]} /></mesh>
-          <mesh position={[0, 0.09, 0]} material={mat(C.steel)}><cylinderGeometry args={[0.06, 0.06, 0.05, 16]} /></mesh>
-          <Label text="crumbs" y={-0.14} z={0} />
+      <Grab id="drizzle-chocolate" tip="chocolate drizzle: click or drag onto your glass" pos={WING_MID.chocDrizzle} size={[0.18, 0.32, 0.18]}
+        onClick={() => s().addDrizzle('chocolate')} drops={{ cup: () => s().addDrizzle('chocolate') }}>
+        <Flyer kind="choc" tag="drizzle-chocolate" home={WING_MID.chocDrizzle} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
+          <mesh material={mat('#5a3424', { rough: 0.3 })}><cylinderGeometry args={[0.055, 0.06, 0.22, 16]} /></mesh>
+          <mesh position={[0, 0.14, 0]} material={mat('#3b1d12')}><coneGeometry args={[0.035, 0.07, 10]} /></mesh>
+          <Label text="choc" y={-0.15} z={0} />
         </Flyer>
       </Grab>
+      {topOut('whipped') && <Grab id="whipped" tip="whipped cream: pick it up, then your glass" pos={WING_MID.whipped} size={[0.16, 0.38, 0.16]} onClick={() => { s().top('whipped'); useDrawers.getState().close() }} drops={{ cup: () => { s().top('whipped'); useDrawers.getState().close() } }}>
+        <Flyer kind="whip" home={WING_MID.whipped} act="invert" side={0} above={glassTop(size) + 0.25}>
+          <mesh material={mat(C.white)}><cylinderGeometry args={[0.05, 0.05, 0.26, 16]} /></mesh>
+          <mesh position={[0, 0.16, 0]} material={mat(C.steel)}><coneGeometry args={[0.035, 0.07, 10]} /></mesh>
+          <Label text="whip" y={-0.16} z={0} />
+        </Flyer>
+      </Grab>}
+      <Grab id="marshmallow" tip="marshmallows: click or drag onto your glass" pos={WING_MID.marshmallow} size={[0.18, 0.3, 0.18]}
+        onClick={() => s().top('marshmallow')} drops={{ cup: () => s().top('marshmallow') }}>
+        <Flyer kind="sprinkle" tag="marshmallow" home={WING_MID.marshmallow} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
+          <mesh position={[0, -0.02, 0]} material={glass()}><cylinderGeometry args={[0.065, 0.065, 0.18, 16]} /></mesh>
+          <mesh position={[0, -0.04, 0]} material={mat('#fffaf6')}><cylinderGeometry args={[0.056, 0.056, 0.11, 16]} /></mesh>
+          <mesh position={[0, 0.08, 0]} material={mat(C.counter)}><cylinderGeometry args={[0.068, 0.068, 0.03, 16]} /></mesh>
+          <Label text="mallows" y={-0.14} z={0} />
+        </Flyer>
+      </Grab>
+      {WING_SHAKERS.map((sh) => <Shaker key={sh.id} x={0} at={[3.60, TOP + 0.13, sh.z]} label={sh.id} text={sh.label} color={sh.color} />)}
       {/* service bell */}
       <Grab id="bell" tip="the pass: put your glass here to serve" pos={BAR.pass} size={[0.3, 0.2, 0.3]} onClick={() => s().serve()}>
         <mesh position={[0, -0.03, 0]} material={mat(C.plum)}><cylinderGeometry args={[0.1, 0.11, 0.03, 16]} /></mesh>
@@ -627,24 +663,16 @@ function PitcherLevel() {
 }
 export { textureOf }
 
-// V1.1 prototype finishing interaction: plays the pour/sprinkle animation + cheer without altering V1 recipe scoring yet
-function protoFinish(label: string, color: string, kind: 'choc' | 'sprinkle') {
-  const s = useShop.getState()
-  if (!s.cup) { useShop.setState({ hint: 'put a glass on the coaster first' }); return }
-  const tag = kind === 'choc' ? 'proto-syrup' : 'proto-topping'
-  useShop.setState({
-    pours: [...s.pours, { kind, tag, t0: nowS(), color }],
-    cheer: { text: `${label} (preview)`, t: nowS(), good: true },
-    hint: '',
-  })
-}
-
 // hold-to-shake: the shaker flies over and tilts; the longer you shake, the more lands (and the topping counts at ~0.35 s)
+const TOPPING_COL: Record<string, string> = {
+  cocoa: '#5b2e1c', cinnamon: '#b0602a', sprinkles: '#ff7fb6',
+  cookieCrumbs: '#5a3424', nutCrumble: '#c79557', marshmallow: '#fffaf6',
+}
 function startShake(t: Topping) {
   const s = useShop.getState()
   if (!s.cup) { useShop.setState({ hint: 'put a glass on the coaster first' }); return }
   if (s.drink.topping !== 'none' && s.drink.topping !== t) { useShop.setState({ hint: `it already has ${s.drink.topping} on top` }); return }
-  const color = t === 'cocoa' ? '#5b2e1c' : t === 'cinnamon' ? '#b0602a' : '#ff7fb6'
+  const color = TOPPING_COL[t] ?? '#ff7fb6'
   const pour = { kind: 'sprinkle' as const, tag: t, t0: nowS(), color, dur: Infinity }
   useShop.setState({ shaking: t, pours: [...s.pours, pour], hint: '' })
   const up = () => { window.removeEventListener('pointerup', up); pour.dur = Math.max(0.3, nowS() - pour.t0 - GO); useShop.setState({ shaking: null }) }
@@ -761,7 +789,12 @@ function spotFor(id: Step): Spot | null {
     case 'pitcherToWand': return { at: BAR.pitcher, top: 0.2, to: [WAND[0], TOP + 0.01, WAND[2]] }
     case 'steam': return { at: [WAND[0] - 0.22, TOP + 0.38, WAND[2]], top: 0.08 }
     case 'pourMilk': return { at: pAt, top: 0.2, to: cupMat }
-    case 'topping': return w.topping === 'whipped' ? { at: WHIP_AT, top: 0.3, to: cupMat } : { at: inTray('sprinkles', w.topping === 'cocoa' ? -0.3 : w.topping === 'cinnamon' ? 0 : 0.3, 0.39), top: 0.22, to: cupMat }
+    case 'topping': {
+      if (w.topping === 'whipped') return { at: WING_MID.whipped, top: 0.3, to: cupMat }
+      if (w.topping === 'marshmallow') return { at: WING_MID.marshmallow, top: 0.25, to: cupMat }
+      const sh = WING_SHAKERS.find((x) => x.id === w.topping)
+      return { at: [3.60, TOP + 0.13, sh ? sh.z : -3.45], top: 0.22, to: cupMat }
+    }
     case 'serve': return { at: cup, top: 0.62, to: [BAR.pass[0], TOP + 0.01, BAR.pass[2]] }
     default: return null
   }
