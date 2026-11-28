@@ -175,11 +175,18 @@ function Cup() {
   const w = want(), plain = w && w.milk === 'none' && !w.water // espresso / chocolate shots only: draw them filling the glass
   const H = 0.76 * 0.95 / (plain ? Math.max(filled(ml), w.shots * 30 + (w.chocolate ? 20 : 0), 1) : CAP[d.size]) // local height per ml
   const milkC = d.milkType === 'oat' ? '#efdcbc' : d.milkType === 'almond' ? '#f3e6cf' : '#f6eadb'
+  const milkBody = d.base === 'matcha' ? '#95c988' : d.base === 'chai' ? '#d4a373' : d.syrup === 'strawberry' ? '#f6b8ca' : (d.chocolate && !d.shots) ? '#7a4832' : (d.milk === 'micro' ? '#c89c70' : '#d8b48c')
   const layers: { h: number; color: string }[] = []
   if (ml.choc) layers.push({ h: ml.choc * H, color: '#3b1d12' })
+  if (d.base === 'matcha') layers.push({ h: 16 * H, color: '#6fa864' })
+  else if (d.base === 'chai') layers.push({ h: 16 * H, color: '#b87a46' })
+  if (d.syrup && d.syrup !== 'none') {
+    const sc = d.syrup === 'strawberry' ? '#f082a4' : d.syrup === 'caramel' ? '#c98038' : d.syrup === 'brownSugar' ? '#8c4c24' : d.syrup === 'hazelnut' ? '#a67449' : '#f3e2b8'
+    layers.push({ h: 12 * H, color: sc })
+  }
   if (ml.espresso) layers.push({ h: ml.espresso * H, color: '#4a2414' })
   if (ml.water) layers.push({ h: ml.water * H, color: '#7a4a2c' })
-  if (ml.milk) layers.push({ h: ml.milk * H, color: d.milk === 'micro' ? '#c89c70' : '#d8b48c' })
+  if (ml.milk) layers.push({ h: ml.milk * H, color: milkBody })
   if (ml.foam) layers.push({ h: ml.foam * H, color: d.milk === 'foamy' ? '#fffaf2' : milkC })
   // shaken: everything but the foam blends into the drink's own colour (weighted by how much of each is in), in steps
   const mixT = useShop((s) => s.mixT), [, rerender] = useState(0)
@@ -394,7 +401,7 @@ function Caddy() {
     </group>
   )
 }
-function Shaker({ x, label, text, color, at }: { x: number; label: string; text?: string; color: string; onClick?: () => void; at?: [number, number, number] }) {
+function Shaker({ x, label, text, labelY = -0.14, color, at }: { x: number; label: string; text?: string; labelY?: number; color: string; onClick?: () => void; at?: [number, number, number] }) {
   const size = useShop((st) => st.drink.size), home: [number, number, number] = at ?? [x, TOP + 0.13, RZ]
   return (
     <Grab id={label} tip={`${text ?? label}: click, then hold over your glass to shake`} pos={home} size={[0.22, 0.32, 0.22]} drops={{ cup: () => startShake(label as Topping) }} holdDrops={['cup']}>
@@ -402,7 +409,7 @@ function Shaker({ x, label, text, color, at }: { x: number; label: string; text?
         <mesh position={[0, -0.02, 0]} material={glass()}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
         <mesh position={[0, -0.04, 0]} material={mat(color)}><cylinderGeometry args={[0.054, 0.054, 0.12, 16]} /></mesh>
         <mesh position={[0, 0.09, 0]} material={mat(C.steel)}><cylinderGeometry args={[0.06, 0.06, 0.05, 16]} /></mesh>
-        {text && <Label text={text} y={-0.14} z={0} />}
+        {text && <Label text={text} y={labelY} z={0} />}
       </Flyer>
     </Grab>
   )
@@ -569,7 +576,7 @@ export function Bar() {
           <Label text="mallows" y={-0.14} z={0} />
         </Flyer>
       </Grab>
-      {WING_SHAKERS.map((sh) => <Shaker key={sh.id} x={0} at={[3.60, TOP + 0.13, sh.z]} label={sh.id} text={sh.label} color={sh.color} />)}
+      {WING_SHAKERS.map((sh, idx) => <Shaker key={sh.id} x={0} at={[3.60, TOP + 0.13, sh.z]} label={sh.id} text={sh.label} labelY={idx % 2 ? -0.21 : -0.14} color={sh.color} />)}
       {/* service bell */}
       <Grab id="bell" tip="the pass: put your glass here to serve" pos={BAR.pass} size={[0.3, 0.2, 0.3]} onClick={() => s().serve()}>
         <mesh position={[0, -0.03, 0]} material={mat(C.plum)}><cylinderGeometry args={[0.1, 0.11, 0.03, 16]} /></mesh>
