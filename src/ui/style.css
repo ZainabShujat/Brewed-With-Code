@@ -1500,3 +1500,14 @@ body:has(.dio-ui) .clockchip { display: none !important; }
 .pp-row.out { background: #ffe4ec; } .pp-row.out .pp-bar i { background: #f06a96; } .pp-row.out .pp-v { color: #d4365f; }
 .pp-foot { margin: 10px 0 0; font-size: 12px; color: #8a6aa0; }
 @media (max-width: 700px), (max-height: 500px) { .pantry-chip { top: 84px; right: 10px; padding: 4px 9px 4px 6px; font-size: 12px; } .pantry-panel { top: 120px; right: 10px; max-height: 62vh; } }
+
+/* ── L-counter prep / finish navigation (V1.1) ── */
+.barside-btn { position: fixed; top: 50%; transform: translateY(-50%); z-index: 28; border: 2px solid rgba(255,246,238,.25); border-radius: 16px; padding: 12px 16px; background: rgba(42,24,58,.86); color: #fff6ee; font: 900 15px 'Trebuchet MS', sans-serif; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.28); transition: transform .12s, background .15s, opacity .15s; }
+.barside-btn.next { right: 14px; }
+.barside-btn.prev { left: 14px; }
+.barside-btn:hover:not(:disabled) { background: #ff8fc0; color: #2a183a; transform: translateY(-50%) scale(1.04); }
+.barside-btn:disabled { opacity: .45; cursor: default; }
+.barside-pill { position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 29; display: flex; gap: 4px; padding: 4px; background: rgba(42,24,58,.88); border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.28); }
+.barside-pill button { border: 0; border-radius: 999px; padding: 6px 13px; background: transparent; color: #f3dcff; font: 900 12px 'Trebuchet MS', sans-serif; cursor: pointer; }
+.barside-pill button.on { background: #fff6ee; color: #5e2a75; }
+.barside-pill button:disabled:not(.on) { opacity: .45; }

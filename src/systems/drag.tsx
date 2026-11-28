@@ -49,7 +49,7 @@ function nearestTarget(world: THREE.Vector3, accepts: string[]) {
 // moment you drag over your glass with the button still down, and stop when you let go, like a real pour.
 const dwell = { on: '', t: 0 }
 const held = { id: '', drops: null as Record<string, () => void> | null, hold: [] as string[], pressed: false, moved: false, x: 0, y: 0 }
-export function putBack() { held.id = ''; held.drops = null; held.hold = []; held.pressed = false; held.moved = false; drag.active = ''; drag.over = ''; document.body.style.cursor = '' }
+export function putBack() { held.id = ''; held.drops = null; held.hold = []; held.pressed = false; held.moved = false; drag.active = ''; drag.over = ''; if (typeof document !== 'undefined') document.body.style.cursor = '' }
 function use(t: string) { const d = held.drops; putBack(); if (t && d?.[t]) d[t]() }
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') putBack() })

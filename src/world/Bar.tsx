@@ -15,7 +15,7 @@ import { RBox } from './Soft'
 import { Model } from './Models'
 import { SHOT_FILL, textureOf, FULL } from '../systems/shop'
 import { CAP, filled, type Topping } from '../data/recipes'
-import { BAR, TOP, BZ, RZ, SPOUT_Y, MACHINE } from './barLayout'
+import { BAR, BAR_FINISH_VIEW, FINISH_CUP, WING_SYRUP, WING_TOPPING, TOP, BZ, RZ, SPOUT_Y, MACHINE } from './barLayout'
 import { shotTarget, want, judgeShot, judgeGrind, judgeSteam, judgeFill, STEAM_ZONES, STEAM_MAX, FILL_ZONE, nextStep, needs, type Step } from '../systems/targets'
 import { liquidMat, surfaceTex, Surface, Stream, WhipSpiral, useCupGeometry, ceramic } from './Liquid'
 import { barSoundsTick, barSoundsStop } from '../systems/barSounds'
@@ -26,6 +26,8 @@ import { preloadBarSounds } from '../systems/sound'
 // calls onClick on the first mesh it hits.
 // every position comes from ./barLayout (measured from the real machine), so nothing drifts out of line
 export const CUP_AT = BAR.cup
+export const cupPos = (side: 'prep' | 'finish'): [number, number, number] => (side === 'finish' ? FINISH_CUP : BAR.cup)
+void BAR_FINISH_VIEW
 // real-world glass sizes, in proportion to the machine: large ≈ 46 cm here, small ≈ 31 cm (readable from the barista camera, still well under the machine)
 const CUP_SCALE = 0.7 // (large; small and medium scale down from this)
 // the glass model's base sits 0.3075 below its origin: lift it so it stands ON the coaster
@@ -75,8 +77,8 @@ function Flyer({ kind, tag, home, act, side = 0.14, above = 0.42, children }: {
     const t = nowS() - p.t0
     if (t < 0) { g.position.set(0, 0, 0); g.rotation.set(0, 0, 0); return }
     const { w, act: a, acting } = phase(kind, t, p.dur)
-    const st = useShop.getState(), follow = kind === 'sprinkle' ? CUP_SCALE * SIZE_K[st.drink.size] : 0 // shakers follow your mouse over the glass
-    const tx = CUP_AT[0] + side + st.shakeAt[0] * follow - home[0], ty = CUP_AT[1] + above - home[1], tz = CUP_AT[2] + st.shakeAt[1] * follow - home[2]
+    const st = useShop.getState(), cup = cupPos(st.barSide), follow = kind === 'sprinkle' ? CUP_SCALE * SIZE_K[st.drink.size] : 0 // shakers follow your mouse over the glass
+    const tx = cup[0] + side + st.shakeAt[0] * follow - home[0], ty = cup[1] + above - home[1], tz = cup[2] + st.shakeAt[1] * follow - home[2]
     g.position.set(tx * w, ty * w + Math.sin(w * Math.PI) * 0.12, tz * w)  // a little arc on the way
     if (act === 'tilt') g.rotation.z = w * (0.35 + 0.75 * Math.sin(Math.min(1, a * 1.4) * Math.PI / 2) * (acting ? 1 : 0.4))
     else if (act === 'shake') { g.rotation.z = w * (SHAKE_TILT + (acting ? Math.sin(t * 34) * 0.18 : 0)); g.position.y += acting ? Math.abs(Math.sin(t * 34)) * 0.025 : 0 } // tilted over the glass, a quick wrist shake
@@ -105,10 +107,12 @@ function Layer({ h, i, col, color }: { h: number; i: number; col: number[]; colo
 
 // the shot glass lives under the machine's group head: espresso streams into it, then it's carried over and poured
 const SHOT_HOME = BAR.shot // right under the machine's front brew head
-const shotState = () => { const s = useShop.getState(), p = active('shot')
+const shotState = () => {
+  const s = useShop.getState(), p = active('shot')
   if (!p) return { fill: Math.min(1, s.shotGlass / 90), pulling: s.pulling } // made by hand: the real ml
   const t = nowS() - p.t0
-  return t < 0 ? { fill: clamp01((t + SHOT_FILL) / SHOT_FILL), pulling: t < -0.15 } : { fill: (1 - clamp01((t - GO) / ACT.shot)) * 0.7, pulling: false } }
+  return t < 0 ? { fill: clamp01((t + SHOT_FILL) / SHOT_FILL), pulling: t < -0.15 } : { fill: (1 - clamp01((t - GO) / ACT.shot)) * 0.7, pulling: false }
+}
 function ShotFill() {
   const ref = useRef<THREE.Mesh>(null)
   useFrame(() => { const m = ref.current; if (!m) return; const { fill } = shotState(); m.visible = fill > 0.02; m.scale.y = Math.max(0.01, fill); m.position.y = -0.046 + 0.045 * fill })
@@ -124,8 +128,10 @@ function MachineStream() {
 
 
 // the drink glass: a lathe-turned tumbler, thin and clear (no transmission pass: cheap on laptop GPUs)
-const GLASS_GEO = (() => { const P = (x: number, y: number) => new THREE.Vector2(x, y)
-  return new THREE.LatheGeometry([P(0.205, -0.28), P(0.215, -0.1), P(0.235, 0.2), P(0.245, 0.33), P(0.25, 0.34), P(0.24, 0.34), P(0.228, 0.2), P(0.208, -0.1), P(0.198, -0.23)], 48) })()
+const GLASS_GEO = (() => {
+  const P = (x: number, y: number) => new THREE.Vector2(x, y)
+  return new THREE.LatheGeometry([P(0.205, -0.28), P(0.215, -0.1), P(0.235, 0.2), P(0.245, 0.33), P(0.25, 0.34), P(0.24, 0.34), P(0.228, 0.2), P(0.208, -0.1), P(0.198, -0.23)], 48)
+})()
 const GLASS_MAT = new THREE.MeshPhysicalMaterial({ color: '#f4fbff', roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false })
 // glass looks like glass because its edges catch the light: brighten + firm up the alpha where the surface turns away
 GLASS_MAT.onBeforeCompile = (sh) => {
@@ -138,8 +144,10 @@ const RIM_MAT = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#d
 const PROFILE: [number, number][] = [[-0.28, 0.205], [-0.1, 0.215], [0.2, 0.235], [0.33, 0.245]]
 export function glassR(yAbs: number) {
   const y = (yAbs - 0.12) / 1.45
-  for (let i = 1; i < PROFILE.length; i++) { const [y0, r0] = PROFILE[i - 1], [y1, r1] = PROFILE[i]
-    if (y <= y1 || i === PROFILE.length - 1) return (r0 + (r1 - r0) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0)))) * 0.78 - 0.007 }
+  for (let i = 1; i < PROFILE.length; i++) {
+    const [y0, r0] = PROFILE[i - 1], [y1, r1] = PROFILE[i]
+    if (y <= y1 || i === PROFILE.length - 1) return (r0 + (r1 - r0) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0)))) * 0.78 - 0.007
+  }
   return 0.16
 }
 const GLASS_STACK = new THREE.MeshPhysicalMaterial({ color: '#eaf6f8', roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.38, side: THREE.DoubleSide, depthWrite: false })
@@ -177,9 +185,13 @@ function Cup() {
   const mixT = useShop((s) => s.mixT), [, rerender] = useState(0)
   const k = mixT ? Math.min(1, Math.floor(((nowS() - mixT) / 0.9) * 6) / 6) : 0
   useEffect(() => { if (!mixT) return; const id = setInterval(() => { rerender((n) => n + 1); if (nowS() - mixT > 1) clearInterval(id) }, 150); return () => clearInterval(id) }, [mixT])
-  if (k > 0) { const liq = layers.filter((l) => l.color !== '#fffaf2'), tot = liq.reduce((a, l) => a + l.h, 0)
-    if (tot > 0) { const mix = new THREE.Color(0, 0, 0); liq.forEach((l) => mix.add(new THREE.Color(l.color).multiplyScalar(l.h / tot)))
-      layers.forEach((l) => { if (l.color !== '#fffaf2') l.color = '#' + new THREE.Color(l.color).lerp(mix, k).getHexString() }) } }
+  if (k > 0) {
+    const liq = layers.filter((l) => l.color !== '#fffaf2'), tot = liq.reduce((a, l) => a + l.h, 0)
+    if (tot > 0) {
+      const mix = new THREE.Color(0, 0, 0); liq.forEach((l) => mix.add(new THREE.Color(l.color).multiplyScalar(l.h / tot)))
+      layers.forEach((l) => { if (l.color !== '#fffaf2') l.color = '#' + new THREE.Color(l.color).lerp(mix, k).getHexString() })
+    }
+  }
   let y = 0.03
   const placed = layers.map((l) => { const o = { ...l, y }; y += l.h; return o })
   // what the top of the drink looks like: crema on espresso, foam on milk, a latte-art heart on micro-foam
@@ -188,10 +200,14 @@ function Cup() {
   // (all hooks above the early return: React needs the same hooks every render)
   const col = useRef<number[]>([]).current, top = useRef<THREE.Group>(null)
   if (!cup) col.length = 0 // a fresh glass starts empty
-  useFrame(() => { const o = ref.current; if (o) { const q = mixT ? (nowS() - mixT) / 0.9 : 9
-    if (q < 1) { const a = (1 - q) * (1 - q), w = nowS() * 38; o.rotation.z = Math.sin(w) * 0.16 * a; o.rotation.x = Math.cos(w * 0.8) * 0.06 * a; o.position.set(Math.sin(w) * 0.025 * a, Math.abs(Math.sin(w * 0.5)) * 0.03 * a, 0) }
-    else if (o.rotation.z !== 0 || o.position.x !== 0) { o.rotation.set(0, 0, 0); o.position.set(0, 0, 0) } }
-    if (top.current) { let y = 0.03; for (let j = 0; j < placed.length; j++) y += col[j] ?? 0; top.current.position.y = y; const k = glassR(y - 0.23) / 0.166; top.current.scale.set(k, 1, k) } })
+  useFrame(() => {
+    const o = ref.current; if (o) {
+      const q = mixT ? (nowS() - mixT) / 0.9 : 9
+      if (q < 1) { const a = (1 - q) * (1 - q), w = nowS() * 38; o.rotation.z = Math.sin(w) * 0.16 * a; o.rotation.x = Math.cos(w * 0.8) * 0.06 * a; o.position.set(Math.sin(w) * 0.025 * a, Math.abs(Math.sin(w * 0.5)) * 0.03 * a, 0) }
+      else if (o.rotation.z !== 0 || o.position.x !== 0) { o.rotation.set(0, 0, 0); o.position.set(0, 0, 0) }
+    }
+    if (top.current) { let y = 0.03; for (let j = 0; j < placed.length; j++) y += col[j] ?? 0; top.current.position.y = y; const k = glassR(y - 0.23) / 0.166; top.current.scale.set(k, 1, k) }
+  })
   if (!cup) return null
   const lastT = pours.length ? pours[pours.length - 1].t0 + GO : 0
   return (
@@ -397,6 +413,8 @@ export function Bar() {
   const milkIn = useShop((st) => st.milkType)
   const size = useShop((st) => st.drink.size)
   const hasCup = useShop((st) => st.cup)
+  const barSide = useShop((st) => st.barSide)
+  const cupAt = cupPos(barSide)
   const pAt = useShop((st) => st.pitcher.at)
   const steamed = useShop((st) => st.pitcher.stretch > 0)
   const pHome: [number, number, number] = pAt === 'wand' ? [WAND[0], TOP + 0.12, WAND[2]] : BAR.pitcher
@@ -474,10 +492,12 @@ export function Bar() {
       <BarPartTags />
       <Hold id="machine" tip="espresso machine: hold to pull a shot" pos={[MACHINE.x - 0.05, TOP + 0.62, MACHINE.z]} size={[0.4, 0.7, 0.62]}
         onStart={() => { pullT0 = performance.now(); useShop.setState({ pulling: true, hint: '' }) }}
-        onEnd={() => { useShop.setState({ pulling: false }); judgeShot()
+        onEnd={() => {
+          useShop.setState({ pulling: false }); judgeShot()
           if (s().grounds < 0.5 && s().shotGlass < 8) { useShop.setState({ hint: 'Grind some beans first: HOLD the grinder beside the machine', cheer: { text: 'grind first!', t: performance.now() / 1000, good: false } }); return }
           // a quick tap pulls nothing you can see: say so (reviews: people didn't get the espresso machine)
-          if (performance.now() - pullT0 < 450 && s().shotGlass < 8) useShop.setState({ hint: 'Hold it down! Keep pressing the machine until the ring turns green', cheer: { text: 'keep holding!', t: performance.now() / 1000, good: false } }) }}
+          if (performance.now() - pullT0 < 450 && s().shotGlass < 8) useShop.setState({ hint: 'Hold it down! Keep pressing the machine until the ring turns green', cheer: { text: 'keep holding!', t: performance.now() / 1000, good: false } })
+        }}
         onHold={(dt) => s().pullTick(dt)} />
       {/* the grinder (29 Nov): its own step now. Hold it to grind beans into the machine's basket; let go on green */}
       <Hold id="grinder" tip="grinder: hold to grind beans for your shot" pos={[BAR.grinder[0], TOP + 0.26, BAR.grinder[2]]} size={[0.44, 0.52, 0.44]}
@@ -497,19 +517,36 @@ export function Bar() {
       <group position={SHOT_HOME}><MachineStream /></group>
       {/* flavour syrups on the back row (Sketchfab, CC BY: oparaskos) */}
       {BAR.syrups.map((x, i) => <Model key={x} name="sf:syrup" fit={0.36} pos={[x, TOP - 0.06, RZ + 0.05]} rot={[0, i * 0.8, 0]} />)}
+      {/* V1.1 L-counter prototype: one syrup pump + one topping shaker on the finishing wing */}
+      <Grab id="proto-syrup" tip="vanilla syrup (prototype): click or drag onto your glass" pos={WING_SYRUP} size={[0.18, 0.38, 0.18]}
+        onClick={() => protoFinish('vanilla syrup', '#f3e2b8', 'choc')} drops={{ cup: () => protoFinish('vanilla syrup', '#f3e2b8', 'choc') }}>
+        <Flyer kind="choc" tag="proto-syrup" home={WING_SYRUP} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
+          <group rotation={[0, -Math.PI / 2, 0]}><Model name="sf:syrup" fit={0.36} pos={[0, -0.18, 0]} /></group>
+          <Label text="vanilla" y={-0.16} z={0} />
+        </Flyer>
+      </Grab>
+      <Grab id="proto-topping" tip="cookie crumbs (prototype): click or drag onto your glass" pos={WING_TOPPING} size={[0.22, 0.32, 0.22]}
+        onClick={() => protoFinish('cookie crumbs', '#8a5a34', 'sprinkle')} drops={{ cup: () => protoFinish('cookie crumbs', '#8a5a34', 'sprinkle') }}>
+        <Flyer kind="sprinkle" tag="proto-topping" home={WING_TOPPING} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
+          <mesh position={[0, -0.02, 0]} material={glass()}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
+          <mesh position={[0, -0.04, 0]} material={mat('#8a5a34')}><cylinderGeometry args={[0.054, 0.054, 0.12, 16]} /></mesh>
+          <mesh position={[0, 0.09, 0]} material={mat(C.steel)}><cylinderGeometry args={[0.06, 0.06, 0.05, 16]} /></mesh>
+          <Label text="crumbs" y={-0.14} z={0} />
+        </Flyer>
+      </Grab>
       {/* service bell */}
       <Grab id="bell" tip="the pass: put your glass here to serve" pos={BAR.pass} size={[0.3, 0.2, 0.3]} onClick={() => s().serve()}>
         <mesh position={[0, -0.03, 0]} material={mat(C.plum)}><cylinderGeometry args={[0.1, 0.11, 0.03, 16]} /></mesh>
         <mesh position={[0, 0.01, 0]} material={mat(C.butter, { rough: 0.25 })}><sphereGeometry args={[0.08, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
       </Grab>
       {/* drop targets: the cup on its saucer, and the pitcher (for milk bottles) */}
-      <DropTarget id="cup" pos={[CUP_AT[0], TOP + 0.01, CUP_AT[2]]} r={0.26} />
+      <DropTarget id="cup" pos={[cupAt[0], TOP + 0.01, cupAt[2]]} r={0.26} />
       <DropTarget id="pitcherHome" pos={[BAR.pitcher[0], TOP + 0.01, BAR.pitcher[2]]} r={0.2} />
       <DropTarget id="wand" pos={[WAND[0], TOP + 0.01, WAND[2]]} r={0.22} />
       <DropTarget id="pass" pos={[BAR.pass[0], TOP + 0.01, BAR.pass[2]]} r={0.3} />
-      {/* your cup on a saucer, front and centre */}
-      <mesh position={[CUP_AT[0], TOP + 0.005, CUP_AT[2]]} material={mat(C.cream)}><cylinderGeometry args={[0.17, 0.15, 0.02, 28]} /></mesh>
-      <Grab id="glass" tip="your glass: pick it up, put it on the pass (the bell) to serve" pos={CUP_AT} size={[0.4, 0.72, 0.4]} disabled={!hasCup} drops={{ pass: () => s().serve() }}>
+      {/* your cup on a saucer (moves between prep and finishing coasters) */}
+      <mesh position={[cupAt[0], TOP + 0.005, cupAt[2]]} material={mat(C.cream)}><cylinderGeometry args={[0.17, 0.15, 0.02, 28]} /></mesh>
+      <Grab id="glass" tip="your glass: pick it up, put it on the pass (the bell) to serve" pos={cupAt} size={[0.4, 0.72, 0.4]} disabled={!hasCup} drops={{ pass: () => s().serve() }}>
         <Cup /><Warmup />
       </Grab>
       <HandPour />
@@ -590,6 +627,18 @@ function PitcherLevel() {
 }
 export { textureOf }
 
+// V1.1 prototype finishing interaction: plays the pour/sprinkle animation + cheer without altering V1 recipe scoring yet
+function protoFinish(label: string, color: string, kind: 'choc' | 'sprinkle') {
+  const s = useShop.getState()
+  if (!s.cup) { useShop.setState({ hint: 'put a glass on the coaster first' }); return }
+  const tag = kind === 'choc' ? 'proto-syrup' : 'proto-topping'
+  useShop.setState({
+    pours: [...s.pours, { kind, tag, t0: nowS(), color }],
+    cheer: { text: `${label} (preview)`, t: nowS(), good: true },
+    hint: '',
+  })
+}
+
 // hold-to-shake: the shaker flies over and tilts; the longer you shake, the more lands (and the topping counts at ~0.35 s)
 function startShake(t: Topping) {
   const s = useShop.getState()
@@ -609,10 +658,11 @@ function HandShake() {
     // where the pointer is over the glass (on the plane of the rim), in the glass's own units, kept inside the rim
     const g = ref.current, S = CUP_SCALE * SIZE_K[s.drink.size]
     if (g) {
-      v.set(CUP_AT[0], CUP_AT[1] + glassTop(s.drink.size), CUP_AT[2]); g.localToWorld(v); plane.constant = -v.y
+      const cup = cupPos(s.barSide)
+      v.set(cup[0], cup[1] + glassTop(s.drink.size), cup[2]); g.localToWorld(v); plane.constant = -v.y
       raycaster.setFromCamera(pointer, camera)
       if (raycaster.ray.intersectPlane(plane, hit)) {
-        g.worldToLocal(hit); let ax = (hit.x - CUP_AT[0]) / S, az = (hit.z - CUP_AT[2]) / S; const d = Math.hypot(ax, az); if (d > 0.13) { ax *= 0.13 / d; az *= 0.13 / d }
+        g.worldToLocal(hit); let ax = (hit.x - cup[0]) / S, az = (hit.z - cup[2]) / S; const d = Math.hypot(ax, az); if (d > 0.13) { ax *= 0.13 / d; az *= 0.13 / d }
         const k = Math.min(1, dt * 14), [px, pz] = s.shakeAt
         useShop.setState({ shakeAt: [px + (ax - px) * k, pz + (az - pz) * k] })
       }
@@ -628,8 +678,10 @@ const TARGET_MAT = new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: 
 // a gold line on the shot glass at exactly the espresso this order still needs (one shot = 30 ml)
 function ShotLine() {
   const ref = useRef<THREE.Mesh>(null)
-  useFrame(() => { const m = ref.current; if (!m) return; const t = shotTarget(); m.visible = t > 0 && !active('shot')
-    m.position.y = -0.046 + 0.09 * Math.min(1, t / 90) })
+  useFrame(() => {
+    const m = ref.current; if (!m) return; const t = shotTarget(); m.visible = t > 0 && !active('shot')
+    m.position.y = -0.046 + 0.09 * Math.min(1, t / 90)
+  })
   return <mesh ref={ref} rotation={[Math.PI / 2, 0, 0]} material={TARGET_MAT} visible={false}><torusGeometry args={[0.04, 0.0035, 6, 28]} /></mesh>
 }
 // a little thermometer clipped to the pitcher (real baristas use one): three zones, the one this order wants lit up,
@@ -647,8 +699,10 @@ function SteamGauge() {
   return (
     <group ref={g} position={[0.03, 0, -0.1]} visible={false}>
       <mesh position={[0, y0 + H / 2, -0.004]} material={mat('#fffaf2')}><boxGeometry args={[0.04, H + 0.02, 0.006]} /></mesh>
-      {(Object.keys(STEAM_ZONES) as (keyof typeof STEAM_ZONES)[]).map((k) => { const [a, b] = STEAM_ZONES[k], lit = k === w
-        return <mesh key={k} position={[0, (yOf(a) + yOf(b)) / 2, -0.009]} material={lit ? mat(ZONE_COL[k], { emissive: ZONE_COL[k] }) : mat('#d9cfd6')}><boxGeometry args={[lit ? 0.03 : 0.018, yOf(b) - yOf(a) - 0.004, 0.004]} /></mesh> })}
+      {(Object.keys(STEAM_ZONES) as (keyof typeof STEAM_ZONES)[]).map((k) => {
+        const [a, b] = STEAM_ZONES[k], lit = k === w
+        return <mesh key={k} position={[0, (yOf(a) + yOf(b)) / 2, -0.009]} material={lit ? mat(ZONE_COL[k], { emissive: ZONE_COL[k] }) : mat('#d9cfd6')}><boxGeometry args={[lit ? 0.03 : 0.018, yOf(b) - yOf(a) - 0.004, 0.004]} /></mesh>
+      })}
       <mesh ref={needle} position={[0, y0, -0.013]} material={mat('#3b1d12')}><boxGeometry args={[0.046, 0.006, 0.004]} /></mesh>
     </group>
   )
@@ -689,10 +743,10 @@ const GLOW = new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: '#ffb3
 const STACK_I = { small: 0, medium: 1, large: 2 } as const
 type Spot = { at: V3; top: number; to?: V3 }
 type V3 = [number, number, number]
-const cupMat: V3 = [CUP_AT[0], TOP + 0.01, CUP_AT[2]]
 function drawerSpot(_item: string): Spot | null { return null }
 function spotFor(id: Step): Spot | null {
   const w = want(), s = useShop.getState(); if (!w) return null
+  const cup = cupPos(s.barSide), cupMat: V3 = [cup[0], TOP + 0.01, cup[2]]
   if (id === 'choc') { const d = drawerSpot('choc'); if (d) return d }
   if (id === 'topping') { const d = drawerSpot(w.topping); if (d) return d }
   const pAt: V3 = s.pitcher.at === 'wand' ? [WAND[0], TOP + 0.12, WAND[2]] : BAR.pitcher
@@ -708,7 +762,7 @@ function spotFor(id: Step): Spot | null {
     case 'steam': return { at: [WAND[0] - 0.22, TOP + 0.38, WAND[2]], top: 0.08 }
     case 'pourMilk': return { at: pAt, top: 0.2, to: cupMat }
     case 'topping': return w.topping === 'whipped' ? { at: WHIP_AT, top: 0.3, to: cupMat } : { at: inTray('sprinkles', w.topping === 'cocoa' ? -0.3 : w.topping === 'cinnamon' ? 0 : 0.3, 0.39), top: 0.22, to: cupMat }
-    case 'serve': return { at: CUP_AT, top: 0.62, to: [BAR.pass[0], TOP + 0.01, BAR.pass[2]] }
+    case 'serve': return { at: cup, top: 0.62, to: [BAR.pass[0], TOP + 0.01, BAR.pass[2]] }
     default: return null
   }
 }
@@ -747,16 +801,21 @@ const MATS: { n: number; label: string; at: V3; steps: Step[] }[] = [
 ]
 function StationMats() {
   const inPov = useGame((st) => st.mode === 'pov'), open = useDay((d) => d.phase === 'open' || d.phase === 'closing'), pov = inPov && open
+  const barSide = useShop((st) => st.barSide)
   const [step, setStep] = useState<Step>('wait'), last = useRef<Step>('wait')
   useFrame(() => { const id = nextStep().id; if (id !== last.current) { last.current = id; setStep(id) } })
   if (!pov) return null
+  const cup = cupPos(barSide)
   return (
     <group>
-      {MATS.map((m) => (
-        <Html key={m.n} position={m.at} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-          <div className={'stmat' + (m.steps.includes(step) ? ' on' : '')} style={m.steps.includes(step) ? undefined : { display: 'none' }}><b>{m.n}</b>{m.label}</div>
-        </Html>
-      ))}
+      {MATS.map((m) => {
+        const at: V3 = m.n === 4 ? [cup[0], TOP + 0.02, cup[2] - 0.16] : m.at
+        return (
+          <Html key={m.n} position={at} center zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
+            <div className={'stmat' + (m.steps.includes(step) ? ' on' : '')} style={m.steps.includes(step) ? undefined : { display: 'none' }}><b>{m.n}</b>{m.label}</div>
+          </Html>
+        )
+      })}
     </group>
   )
 }

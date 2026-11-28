@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useShop } from '../systems/shop'
+import { useShop, canSwitchBarSide } from '../systems/shop'
+import { TOUCH } from '../systems/CameraRig'
 import { cafe } from '../world/Customers'
 import { CAP, SHOT_ML, filled } from '../data/recipes'
 import { drinkSvg } from './drinkSvg'
@@ -83,6 +84,18 @@ export function RecipeCard() {
       )}
       {cheering && s.cheer && <div className={'cheer' + (s.cheer.good ? '' : ' off')} key={s.cheer.t}>{s.cheer.text}</div>}
       {s.cup && <button className="brew-bin" onClick={() => s.trash()} title="bin this glass and start again"><Glyph e="🗑" /> start over</button>}
+      {TOUCH ? (
+        <div className="barside-pill" role="group" aria-label="coffee counter view">
+          <button className={s.barSide === 'prep' ? 'on' : ''} disabled={!canSwitchBarSide(s) || s.barSide === 'prep'} onClick={() => { s.setBarSide('prep'); sfx.tap() }}>‹ Prep</button>
+          <button className={s.barSide === 'finish' ? 'on' : ''} disabled={!canSwitchBarSide(s) || s.barSide === 'finish'} onClick={() => { s.setBarSide('finish'); sfx.tap() }}>Finish ›</button>
+        </div>
+      ) : (
+        s.barSide === 'prep' ? (
+          <button className="barside-btn next" disabled={!canSwitchBarSide(s)} onClick={() => { s.setBarSide('finish'); sfx.tap() }} title="Finishing counter">Finish ›</button>
+        ) : (
+          <button className="barside-btn prev" disabled={!canSwitchBarSide(s)} onClick={() => { s.setBarSide('prep'); sfx.tap() }} title="Main prep counter">‹ Prep</button>
+        )
+      )}
     </>
   )
 }
