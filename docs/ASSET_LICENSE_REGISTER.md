@@ -42,8 +42,9 @@ The in-game credits list is `src/data/credits.ts`. Players open it from **Settin
 | Opening comics `public/comics/` | Images | Renders of the game, composited by script (`notes-brain/trailer/comics/`) | Ours |
 | How to Play images `public/howto/` | Images | Game screenshots | Ours |
 | UI sound effects (bell, chimes, clicks) | Audio | Synthesised in code (`systems/sound`) | Ours |
-| Loading screen, title board, share image (`loading*.webp`, `title-board.webp`, `og.jpg`) | Images | "Concept art", origin not recorded | **Unclear: record how it was made** |
-| App icons `icon*.png`, `icon.svg` | Images | Not recorded | **Unclear: record how it was made** |
+| Loading screen, share image (`loading.webp`, `loading-sm.webp`, `og.jpg`) | Images | **AI-generated** concept-art illustration (20 Nov); image tool not recorded | **Check: record the tool and its commercial-use terms** |
+| Title board (`title-board.webp`) | Image | Designed and drawn in code for this game | Ours |
+| App icons `icon.svg`, `icon*.png` | Images | Hand-written SVG in this repo; the PNGs are renders of it (20 Nov) | Ours |
 
 ## Software dependencies
 
@@ -62,11 +63,11 @@ Before a store build, check exact versions and transitive licences: `npx license
 | Tool | Purpose | Terms reviewed | Notes |
 | --- | --- | --- | --- |
 | Claude Code | Code, scripts, docs, comic compositing | **To do**: record date and terms version | Review generated code; it added no third-party code or assets beyond those listed above |
-| Loading/title artwork tool (if AI) | Images | **To do** | Record the tool and its commercial terms, or replace the art |
+| AI image tool (unknown) | Loading screen + share image | **To do** | Record the tool and its commercial terms, or replace the art |
 
 ## Outstanding checks
 
-- [ ] Record how the loading screen, title board, share image and icons were made. If an AI image tool made them, note the tool and its commercial-use terms.
+- [ ] The loading screen and share image are AI-generated: record which image tool made them and check its terms allow commercial use (and app-store use). If they don't, or the tool can't be found, replace them (the title board alone works as a loading screen).
 - [ ] Copy the licence pages for Quaternius, Kenney Suburban and Poly Haven into their folders as proof.
 - [ ] Decide whether to delete the 4 unused Sketchfab models and the unused fountain. They ship but aren't loaded; deleting them also shrinks the build.
 - [ ] Run `license-checker` before any Google Play build.
