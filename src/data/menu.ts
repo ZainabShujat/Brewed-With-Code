@@ -1,5 +1,6 @@
 import { RECIPES, CAP, SHOT_ML, type Recipe } from './recipes'
 import { INGREDIENTS, USE, type IngredientId } from './ingredients'
+import { unlockStatus, type TierId, type UnlockProgress } from '../systems/progression'
 
 // ONE place for everything the café can sell (21 Nov). Today's Menu, the Recipe Book and the customers' orders all
 // read from here, so a change to a recipe changes all three. Drinks wrap the brewing rules in data/recipes.ts;
@@ -19,12 +20,13 @@ export type MenuItem = {
   id: string; name: string; category: Category; icon: string; price: number; about: string
   ingredients: Line[]; steps: Step[]; minutes: number
   unlockDay: number
+  tier?: TierId
   stations: Station[]                // every station it passes through, in order
   order: { kind: 'drink'; recipe: Recipe } | { kind: 'cake'; sponge: 'vanilla' | 'chocolate' | 'strawberry' }
 }
 
 const M = 'medium' as const
-function drink(r: Recipe, icon: string, minutes: number, unlockDay = 1): MenuItem {
+function drink(r: Recipe, icon: string, minutes: number, unlockDay = 1, tier: TierId = 1): MenuItem {
   const b = r.base, shotMl = b.shots * SHOT_ML, milk = b.milk !== 'none' ? CAP[M] - shotMl - (b.chocolate ? 20 : 0) : 0
   const ing: Line[] = [{ id: 'beans', qty: Math.round(shotMl * USE.beansPerMl), role: `ground for ${b.shots} espresso shots (${shotMl} ml)` }]
   if (b.chocolate) ing.push({ id: 'chocSauce', qty: USE.chocPerDrink, role: 'chocolate sauce in the bottom of the glass' })
@@ -37,7 +39,7 @@ function drink(r: Recipe, icon: string, minutes: number, unlockDay = 1): MenuIte
   if (milk) steps.push({ at: 'bar', text: 'fill the jug with milk, steam it at the wand, pour', equipment: 'milk jug + steam wand' })
   if (b.topping !== 'none') steps.push({ at: 'bar', text: b.topping === 'whipped' ? 'add whipped cream' : `dust with ${b.topping}` })
   steps.push({ at: 'bar', text: 'drag it onto the pass to serve' })
-  return { id: r.id, name: r.name, category: 'hot', icon, price: r.price, about: r.note, ingredients: ing, steps, minutes, unlockDay, stations: ['bar'], order: { kind: 'drink', recipe: r } }
+  return { id: r.id, name: r.name, category: 'hot', icon, price: r.price, about: r.note, ingredients: ing, steps, minutes, unlockDay, tier, stations: ['bar'], order: { kind: 'drink', recipe: r } }
 }
 
 function cake(sponge: 'vanilla' | 'chocolate' | 'strawberry', name: string, icon: string, about: string): MenuItem {
@@ -49,7 +51,7 @@ function cake(sponge: 'vanilla' | 'chocolate' | 'strawberry', name: string, icon
   if (extra) ing.push({ id: extra[0], qty: extra[1] * L, role: sponge === 'chocolate' ? 'cocoa in the batter' : 'fresh strawberries in the batter' })
   ing.push({ id: 'cream', qty: USE.filling.cream[1] * (L - 1), role: 'filling between layers (or jam)' })
   return {
-    id: `cake-${sponge}`, name, category: 'cakes', icon, price: 9, about, ingredients: ing, minutes: 6, unlockDay: 7, stations: ['kitchen', 'cake'],
+    id: `cake-${sponge}`, name, category: 'cakes', icon, price: 9, about, ingredients: ing, minutes: 6, unlockDay: 7, tier: 4, stations: ['kitchen', 'cake'],
     steps: [
       { at: 'kitchen', text: `weigh flour, sugar, butter${extra ? `, ${INGREDIENTS[extra[0]].label}` : ''} and crack the eggs into the bowl`, equipment: 'scales + mixing bowl' },
       { at: 'kitchen', text: 'stir until smooth: that bowl of batter goes to the cake bench', equipment: 'whisk' },
@@ -70,11 +72,11 @@ export const MENU: MenuItem[] = [
 ]
 export const byId = (id: string) => MENU.find((m) => m.id === id)
 
-/** unlocked by the café's progress (day) */
-export const unlocked = (m: MenuItem, day: number) => day >= m.unlockDay
+/** unlocked by the café's authoritative progression (Zen: day; Classic: day + cumulative revenue + stars) */
+export const unlocked = (m: MenuItem, progOrDay: number | UnlockProgress) => unlockStatus(m, progOrDay).unlocked
 /** what's missing from the pantry to make ONE of it (empty = can be made right now) */
 export function missing(m: MenuItem, stock: Partial<Record<IngredientId, number>>): Line[] {
   return m.ingredients.filter((l) => (stock[l.id] ?? 0) < l.qty)
 }
 /** can it actually be prepared now: unlocked, and the pantry holds enough for at least one */
-export const preparable = (m: MenuItem, day: number, stock: Partial<Record<IngredientId, number>>) => unlocked(m, day) && missing(m, stock).length === 0
+export const preparable = (m: MenuItem, progOrDay: number | UnlockProgress, stock: Partial<Record<IngredientId, number>>) => unlocked(m, progOrDay) && missing(m, stock).length === 0

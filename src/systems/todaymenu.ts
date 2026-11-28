@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { MENU, byId, preparable, type MenuItem } from '../data/menu'
+import type { UnlockProgress } from './progression'
 
 // Today's Menu: what the café sells today. Chosen before opening; customers only order from it.
 // Saved per playthrough (a progress key in systems/saves.ts), with favourite combinations as presets.
@@ -34,7 +35,7 @@ export const useTodayMenu = create<S>((set, get) => ({
 }))
 
 /** the items customers may order right now: on today's menu AND preparable (unlocked, enough in the pantry) */
-export function orderable(day: number, stock: Parameters<typeof preparable>[2], ids = useTodayMenu.getState().ids): MenuItem[] {
-  return ids.map(byId).filter((m): m is MenuItem => !!m && preparable(m, day, stock))
+export function orderable(progOrDay: number | UnlockProgress, stock: Parameters<typeof preparable>[2], ids = useTodayMenu.getState().ids): MenuItem[] {
+  return ids.map(byId).filter((m): m is MenuItem => !!m && preparable(m, progOrDay, stock))
 }
 if (typeof window !== 'undefined') (window as unknown as { __menu: typeof useTodayMenu }).__menu = useTodayMenu

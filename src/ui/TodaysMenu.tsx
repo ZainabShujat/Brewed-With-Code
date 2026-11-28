@@ -5,6 +5,7 @@ import { INGREDIENTS, fmt } from '../data/ingredients'
 import { useTodayMenu } from '../systems/todaymenu'
 import { useDay } from '../systems/day'
 import { usePantry } from '../systems/pantry'
+import { currentProgress, unlockStatus } from '../systems/progression'
 import { sfx } from '../systems/sound'
 import { drinkSvg } from './drinkSvg'
 import { cakeSvg } from './cakeSvg'
@@ -34,8 +35,9 @@ const Pic = ({ m, w }: { m: MenuItem; w: number }) => { const html = useMemo(() 
 const CAT_ICON: Partial<Record<Category, (p: { size?: number }) => JSX.Element>> = { hot: Cup, cold: Cup, cakes: CakeIcon, pastries: Croissant, breakfast: Croissant, food: Croissant }
 
 function Status({ m }: { m: MenuItem }) {
-  const day = useDay((d) => d.day), stock = usePantry((p) => p.stock)
-  if (!unlocked(m, day)) return <span className="tm-st lock"><Lock size={13} />Day {m.unlockDay}</span>
+  const stock = usePantry((p) => p.stock)
+  const st = unlockStatus(m, currentProgress())
+  if (!st.unlocked) return <span className="tm-st lock" title={st.reason}><Lock size={13} />{st.reason}</span>
   const miss = missing(m, stock)
   if (miss.length) return <span className="tm-st low" title={`needs ${miss.map((l) => INGREDIENTS[l.id].label).join(', ')}`}>needs {INGREDIENTS[miss[0].id].label}{miss.length > 1 ? ' +' : ''}</span>
   return null
@@ -65,12 +67,14 @@ export function RecipeView({ m }: { m: MenuItem }) {
 }
 
 export function TodaysMenu() {
-  const t = useTodayMenu(), day = useDay((d) => d.day), stock = usePantry((p) => p.stock)
+  const t = useTodayMenu(), day = useDay((d) => d.day), stars = useDay((d) => d.stars), stock = usePantry((p) => p.stock)
+  void stars
+  const prog = currentProgress()
   const [peek, setPeek] = useState<string | null>(null), [naming, setNaming] = useState(false), [pname, setPname] = useState('')
   if (!t.open) return null
   const item = peek ? MENU.find((m) => m.id === peek) : null
   const cats = CATEGORIES.filter((c) => MENU.some((m) => m.category === c.id))
-  const chosen = t.ids.filter((id) => { const m = MENU.find((x) => x.id === id); return m && unlocked(m, day) && !missing(m, stock).length })
+  const chosen = t.ids.filter((id) => { const m = MENU.find((x) => x.id === id); return m && unlocked(m, prog) && !missing(m, stock).length })
   return (
     <div className="tmenu" onPointerDown={(e) => e.stopPropagation()}>
       <div className="tm-panel">
@@ -83,7 +87,7 @@ export function TodaysMenu() {
           <div className="tm-list">{cats.map((c) => { const CI = CAT_ICON[c.id] ?? Cup; return (
             <section key={c.id}><div className="tm-cat"><CI size={16} />{c.label}</div>
               <div className="tm-grid">{MENU.filter((m) => m.category === c.id).map((m) => {
-                const can = unlocked(m, day), on = t.ids.includes(m.id) && can
+                const can = unlocked(m, prog), on = t.ids.includes(m.id) && can
                 return (
                   <div key={m.id} className={`tm-item ${on ? 'on' : ''} ${can ? '' : 'locked'}`} data-item={m.id}>
                     <button className="tm-pick" disabled={!can} onClick={() => { sfx.tap(); t.toggle(m.id) }} aria-pressed={on}>
@@ -112,9 +116,11 @@ export function TodaysMenu() {
 }
 
 export function RecipeBook() {
-  const b = useBook(), day = useDay((d) => d.day)
+  const b = useBook(), day = useDay((d) => d.day), stars = useDay((d) => d.stars)
+  void day; void stars
   if (!b.open) return null
-  const known = MENU.filter((m) => unlocked(m, day)), item = known.find((m) => m.id === b.item) ?? known[0]
+  const prog = currentProgress()
+  const known = MENU.filter((m) => unlocked(m, prog)), item = known.find((m) => m.id === b.item) ?? known[0]
   return (
     <div className="tmenu" onPointerDown={(e) => e.stopPropagation()}>
       <div className="tm-panel book">
