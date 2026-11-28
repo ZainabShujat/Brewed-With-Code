@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
-import { useOpening, type DioramaSel } from '../ui/opening/store'
+import { useOpening, type DioramaSel, type Place } from '../ui/opening/store'
 import { Townsperson } from './folk/Townsperson'
 import { folk } from './folk/specs'
 import { previewHour } from '../systems/clock'
@@ -22,11 +22,12 @@ const ROAD: [number, number] = [21.6 * 1.2 - 0.6, 29.1 * 1.2 + 0.6] // the stree
 
 type Shot = { p: [number, number, number]; l: [number, number, number]; f: number }
 export const DIORAMA_SHOTS: Record<DioramaSel, Shot> = {
-  overview: { p: [2, 7, 84], l: [1, 12.5, 8], f: 46 },   // eye level in the garden: café centre (the sky above it for the title), nook left, tent right
+  overview: { p: [1, 12.5, 86], l: [1, 11.5, 8], f: 44 },  // a touch above the door lamps, so the signboard reads in full   // eye level in the garden: café centre (the sky above it for the title), nook left, tent right
   classic: { p: [0, 6, 50], l: [0, 9.5, 12], f: 40 },     // up the path to the café's door
   zen: { p: [-11, 4.6, 60], l: [-21, 3.2, 40], f: 40 },   // into the garden nook: bench, cup, blossom
   story: { p: [21, 5, 42], l: [29, 5.5, 14], f: 40 },     // the tent's book-door
 }
+const LEAN: Record<Place, number> = { zen: -3.2, classic: 0, story: 3.2 } // how far the overview leans toward a focused place
 const HOUR: Record<DioramaSel, number> = { overview: 17.6, classic: 11, zen: 16.4, story: 18.6 }
 const ease = (u: number) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2)
 const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -57,7 +58,7 @@ function useGardenWorld(on: boolean) {
     const c = document.createElement('canvas'); c.width = 4; c.height = 512; const x = c.getContext('2d')!, g = x.createLinearGradient(0, 0, 0, 512)
     g.addColorStop(0, '#b9a2e0'); g.addColorStop(0.45, '#f2b6cf'); g.addColorStop(0.75, '#ffd7c2'); g.addColorStop(1, '#ffe6c9'); x.fillStyle = g; x.fillRect(0, 0, 4, 512)
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; scene.background = tx
-    scene.fog = new THREE.Fog('#f6c9d4', 70, 190)
+    scene.fog = new THREE.Fog('#f4cfd8', 110, 260) // depth without washing the garden out
     return () => { kept.current = []; hidden.forEach((o) => { o.visible = true }); scene.background = was.bg; scene.fog = was.fog; tx.dispose() }
   }, [on, scene])
 }
@@ -71,10 +72,18 @@ export function Diorama() {
 
 // the light per selection (display only: no save's clock is touched)
 function Atmosphere() {
-  const sel = useOpening((o) => o.sel)
-  useEffect(() => { previewHour(HOUR[sel]) }, [sel])
+  const h = useRef(HOUR.overview), sun = useRef<THREE.DirectionalLight>(null), fill = useRef<THREE.HemisphereLight>(null)
+  useFrame((_, dt) => {
+    const want = HOUR[useOpening.getState().sel]
+    h.current += (want - h.current) * (reduced ? 1 : 1 - Math.exp(-dt * 2.4)) // a smooth change of mood, one world
+    previewHour(h.current)
+    // a warm low sun from the left and a soft sky fill: it separates the pink teapot from the green garden
+    const k = Math.min(1, Math.max(0, (18.8 - h.current) / 4))
+    if (sun.current) { sun.current.intensity = 0.55 + 0.35 * k; sun.current.color.setRGB(1, 0.86 + 0.08 * k, 0.72 + 0.14 * k) }
+    if (fill.current) fill.current.intensity = 0.28 + 0.12 * k
+  })
   useEffect(() => () => previewHour(null), [])
-  return null
+  return <><directionalLight ref={sun} position={[-60, 40, 70]} intensity={0.8} color="#ffdcb8" /><hemisphereLight ref={fill} args={['#ffe8f0', '#7a9a62', 0.35]} /></>
 }
 
 // Kozie, by the path in the front corner, waving you in (the game's own Kozie)
@@ -92,6 +101,7 @@ function KozieHost() {
 // the camera: eased moves between the four shots (cuts with reduced motion), a gentle breathing sway in the overview
 function DioramaCamera() {
   const from = useRef<Shot>(DIORAMA_SHOTS.overview), to = useRef<Shot>(DIORAMA_SHOTS.overview), t0 = useRef(0), last = useRef<DioramaSel>('overview')
+  const leanNow = useRef(0)
   const cur = useMemo(() => ({ p: new THREE.Vector3(...DIORAMA_SHOTS.overview.p), l: new THREE.Vector3(...DIORAMA_SHOTS.overview.l), f: DIORAMA_SHOTS.overview.f }), [])
   useFrame(({ camera, clock }) => {
     const sel = useOpening.getState().sel, t = clock.elapsedTime
@@ -100,9 +110,12 @@ function DioramaCamera() {
     cur.p.set(a.p[0] + (b.p[0] - a.p[0]) * u, a.p[1] + (b.p[1] - a.p[1]) * u, a.p[2] + (b.p[2] - a.p[2]) * u)
     cur.l.set(a.l[0] + (b.l[0] - a.l[0]) * u, a.l[1] + (b.l[1] - a.l[1]) * u, a.l[2] + (b.l[2] - a.l[2]) * u)
     cur.f = a.f + (b.f - a.f) * u
+    const f = useOpening.getState().focus, lean = sel === 'overview' && f ? LEAN[f] : 0
+    leanNow.current += (lean - leanNow.current) * (reduced ? 1 : 0.05)
+    cur.l.x += leanNow.current
     const sway = reduced ? 0 : Math.sin(t * 0.25) * 0.6
-    const cam = camera as THREE.PerspectiveCamera
-    cam.position.set(cur.p.x + sway, cur.p.y + (reduced ? 0 : Math.sin(t * 0.33) * 0.15), cur.p.z); cam.lookAt(cur.l)
+    const cam = camera as THREE.PerspectiveCamera, back = Math.max(1, Math.min(1.3, Math.pow(1.75 / cam.aspect, 0.5))) // gentle: the signs must stay readable
+    cam.position.set(cur.l.x + (cur.p.x - cur.l.x) * back + sway, cur.l.y + (cur.p.y - cur.l.y) * back + (reduced ? 0 : Math.sin(t * 0.33) * 0.15), cur.l.z + (cur.p.z - cur.l.z) * back); cam.lookAt(cur.l)
     if (Math.abs(cam.fov - cur.f) > 0.01) { cam.fov = cur.f; cam.updateProjectionMatrix() }
   }) // no priority (a positive one would stop the game's render); mounted after the world, so this runs last
   return null
@@ -112,12 +125,16 @@ const PINK = '#f4a9c4', LILAC = '#c9b2ea', CREAM = '#fff3e4', GOLD = '#f2c34e', 
 
 // ── the garden: stone path, rope fences, lanterns, flowers, blossom trees ──
 function Garden() {
-  const stones = useMemo(() => { const r = rng(7), out: [number, number, number, number][] = []
-    for (let i = 0; i < 38; i++) { const k = i / 37, z = 74 - k * 50, x = Math.sin(k * 3.2) * 4.5 + (r() - 0.5) * 2.2; out.push([x, z, 0.9 + r() * 0.7, r() * 3]) }
-    for (let i = 0; i < 16; i++) { const k = i / 15; out.push([6 + k * 18 + (r() - 0.5), 33 - k * 16 + (r() - 0.5), 0.8 + r() * 0.5, r() * 3]) } // to the tent
-    for (let i = 0; i < 14; i++) { const k = i / 13; out.push([-5 - k * 17 + (r() - 0.5), 36 - k * 12 + (r() - 0.5), 0.8 + r() * 0.5, r() * 3]) } // to the nook
+  // three routes from the garden gate: up the middle to the café (Classic), left under the arch to the nook (Zen),
+  // right to the tent (Story). Each route has its own material, so the one you point at can warm.
+  const stones = useMemo(() => { const r = rng(7), out: [number, number, number, number, Place][] = []
+    for (let i = 0; i < 38; i++) { const k = i / 37, z = 76 - k * 52, x = Math.sin(k * 3.2) * 3.5 + (r() - 0.5) * 2; out.push([x, z, 0.9 + r() * 0.7, r() * 3, 'classic']) }
+    for (let i = 0; i < 14; i++) { const k = i / 13; out.push([-3 - k * 17 + (r() - 0.5), 56 - k * 15 + (r() - 0.5), 0.8 + r() * 0.5, r() * 3, 'zen']) }
+    for (let i = 0; i < 18; i++) { const k = i / 17; out.push([4 + k * 21 + (r() - 0.5), 50 - k * 28 + (r() - 0.5), 0.8 + r() * 0.5, r() * 3, 'story']) }
     return out }, [])
-  const stoneMat = useMemo(() => new THREE.MeshStandardMaterial({ color: '#d9c6b6', roughness: 0.95 }), [])
+  const stoneMat = useMemo(() => ({ classic: stoneMaterial(), zen: stoneMaterial(), story: stoneMaterial() }), [])
+  useFrame((_, dt) => { const f = useOpening.getState().focus
+    for (const k of ['classic', 'zen', 'story'] as Place[]) { const m = stoneMat[k], on = f === k ? 1 : 0; m.emissiveIntensity += (on * 0.32 - m.emissiveIntensity) * Math.min(1, dt * 6) } })
   const flowers = useMemo(() => { const r = rng(42), cols = ['#ff9cc4', '#ffffff', '#c9a8ee', '#ffd36b', '#ff7fb0'], out: { p: [number, number, number]; c: string; s: number }[] = []
     const patch = (cx: number, cz: number, n: number, rad: number) => { for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * rad; out.push({ p: [cx + Math.cos(a) * d, 0.35 + r() * 0.5, cz + Math.sin(a) * d], c: cols[Math.floor(r() * cols.length)], s: 0.22 + r() * 0.2 }) } }
     patch(-14, 62, 70, 7); patch(18, 62, 70, 7); patch(-30, 48, 40, 5); patch(14, 40, 40, 5); patch(-34, 30, 50, 6); patch(38, 28, 40, 5); patch(-6, 28, 25, 3); patch(8, 28, 25, 3)
@@ -127,20 +144,31 @@ function Garden() {
   const leaf = useMemo(() => new THREE.MeshStandardMaterial({ color: '#6fa35a', roughness: 0.9 }), [])
   return (
     <group>
-      {stones.map(([x, z, s, r], i) => <mesh key={i} position={[x, 0.06, z]} rotation={[0, r, 0]} scale={[s * 1.3, 0.12, s]} material={stoneMat} receiveShadow><cylinderGeometry args={[1, 1.05, 1, 9]} /></mesh>)}
-      {flowers.filter((_, i) => i % 6 === 0).map((f, i) => <mesh key={'b' + i} position={[f.p[0], 0.25, f.p[2]]} material={leaf} scale={[1.3, 0.7, 1.3]}><sphereGeometry args={[0.7, 10, 8]} /></mesh>)}
-      {flowers.map((f, i) => <mesh key={i} position={f.p} material={fm(f.c)} scale={f.s}><icosahedronGeometry args={[1, 0]} /></mesh>)}
-      <RopeFence pts={[[-6, 70], [-7.5, 62], [-9, 54], [-10, 47]]} />
-      <RopeFence pts={[[8, 70], [9.5, 62], [10.5, 54], [11, 47]]} />
-      <Lantern at={[-8.2, 0, 66]} h={3.2} /><Lantern at={[10.2, 0, 66]} h={3.2} /><Lantern at={[-10.5, 0, 48]} h={2.6} /><Lantern at={[11.5, 0, 48]} h={2.6} />
-      <Lantern at={[-20, 0, 30]} h={2.4} /><Lantern at={[22, 0, 27]} h={2.4} />
+      {/* one instanced mesh per kind (stones per route, bushes, flowers per colour): a handful of draw calls, shared geometry */}
+      {(['classic', 'zen', 'story'] as Place[]).map((k) => <Many key={k} geo={GEO.stone} mat={stoneMat[k]} items={stones.filter((st) => st[4] === k).map(([x, z, sc, r]) => ({ p: [x, 0.06, z], r, s: [sc * 1.3, 0.12, sc] }))} />)}
+      <Many geo={GEO.bush} mat={leaf} items={flowers.filter((_, i) => i % 6 === 0).map((f) => ({ p: [f.p[0], 0.25, f.p[2]], r: 0, s: [1.3, 0.7, 1.3] }))} />
+      {[...new Set(flowers.map((f) => f.c))].map((c) => <Many key={c} geo={GEO.bloom} mat={fm(c)} items={flowers.filter((f) => f.c === c).map((f) => ({ p: f.p, r: 0, s: [f.s, f.s, f.s] }))} />)}
+      <RopeFence pts={[[-5.5, 76], [-6.8, 69], [-7.6, 63]]} />
+      <RopeFence pts={[[7.5, 76], [8.6, 69], [9.2, 63]]} />
+      <Lantern at={[-6.6, 0, 61]} h={2.2} /><Lantern at={[8.8, 0, 61]} h={2.2} /><Lantern at={[-14, 0, 40]} h={2} /><Lantern at={[19, 0, 30]} h={2} />
       {/* blossom trees frame the scene (the game's own tree models, tinted pink) */}
       <NiceTree x={-40} z={44} h={15} kind={2} tint="#ffb3cf" /><NiceTree x={-46} z={14} h={17} kind={3} tint="#f7a6c6" />
       <NiceTree x={44} z={40} h={13} kind={1} tint="#ffc2d6" /><NiceTree x={47} z={6} h={16} kind={4} tint="#9dc483" />
-      <NiceTree x={-26} z={66} h={11} kind={0} tint="#ffbcd4" />
+      <NiceTree x={-34} z={66} h={11} kind={0} tint="#ffbcd4" />
     </group>
   )
 }
+// shared geometry for the garden's many small pieces, and one instanced mesh per kind
+const GEO = { stone: new THREE.CylinderGeometry(1, 1.05, 1, 9), bush: new THREE.SphereGeometry(0.7, 10, 8), bloom: new THREE.IcosahedronGeometry(1, 0) }
+type Item = { p: [number, number, number]; r: number; s: [number, number, number] }
+function Many({ geo, mat, items }: { geo: THREE.BufferGeometry; mat: THREE.Material; items: Item[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  useEffect(() => { const m = ref.current; if (!m) return; const o = new THREE.Object3D()
+    items.forEach((it, i) => { o.position.set(...it.p); o.rotation.set(0, it.r, 0); o.scale.set(...it.s); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
+    m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere() }, [items])
+  return <instancedMesh ref={ref} args={[geo, mat, items.length]} receiveShadow />
+}
+const stoneMaterial = () => new THREE.MeshStandardMaterial({ color: '#dccbbb', roughness: 0.95, emissive: '#ffb86b', emissiveIntensity: 0 })
 function Lantern({ at, h }: { at: [number, number, number]; h: number }) {
   const m = useRef<THREE.MeshStandardMaterial>(null)
   useFrame(({ clock }) => { if (m.current) m.current.emissiveIntensity = 1.1 + Math.sin(clock.elapsedTime * 3 + at[0]) * 0.12 })
@@ -243,14 +271,79 @@ function Life() {
   )
 }
 
-// wooden signs hanging over each place (overview); click or tap one to go there
-function Signs() {
-  const sel = useOpening((o) => o.sel), set = useOpening((o) => o.set)
-  if (sel !== 'overview') return null
-  const S = (at: [number, number, number], k: DioramaSel, title: string, sub?: string) => (
-    <Html position={at} center zIndexRange={[35, 0]}>
-      <button className={'dio-sign ' + k} onClick={() => set(k)} aria-label={`${title}${sub ? ', ' + sub : ''}`}><b>{title}</b>{sub && <small>{sub}</small>}</button>
-    </Html>
+// ── the signs: painted wooden boards in the garden, each where its route begins. Classic: a coffee cup, by the main path to
+//    the café (not on the café: its own signboard stays clear). Zen: a leaf, on an arch of vines over the path to the nook.
+//    Story: a book, on a post by the tent's path, with a ribbon saying Coming soon. Point to read; click / Enter to choose. ──
+const SIGN: Record<Place, { at: [number, number, number]; rot: number; title: string; sub: string }> = {
+  classic: { at: [5.8, 0, 52], rot: -0.1, title: 'Classic', sub: 'run the busy café' },
+  zen: { at: [-11, 0, 48], rot: 0.5, title: 'Zen', sub: 'your café, your pace' },
+  story: { at: [15, 0, 40], rot: -0.45, title: 'Story', sub: 'coming soon' },
+}
+function boardTexture(place: Place) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const x = c.getContext('2d')!, d = SIGN[place]
+  // planks of warm wood with a darker rim
+  x.fillStyle = '#e9cfa3'; x.beginPath(); x.roundRect(8, 8, 496, 240, 40); x.fill()
+  x.strokeStyle = '#d8b884'; x.lineWidth = 3; for (const y of [88, 168]) { x.beginPath(); x.moveTo(30, y); x.lineTo(482, y); x.stroke() }
+  x.lineWidth = 14; x.strokeStyle = '#5d3a26'; x.beginPath(); x.roundRect(8, 8, 496, 240, 40); x.stroke()
+  // the motif, painted on the left
+  x.save(); x.translate(104, 128); x.lineWidth = 9; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#5d3a26'
+  if (place === 'classic') { x.fillStyle = '#fff6ee'; x.beginPath(); x.moveTo(-42, -26); x.lineTo(30, -26); x.lineTo(24, 30); x.quadraticCurveTo(-6, 44, -36, 30); x.closePath(); x.fill(); x.stroke()
+    x.beginPath(); x.arc(38, 0, 16, -1.4, 1.4); x.stroke(); x.strokeStyle = '#a9805a'; x.lineWidth = 6; for (const dx of [-16, 4]) { x.beginPath(); x.moveTo(dx, -40); x.quadraticCurveTo(dx + 10, -52, dx, -64); x.stroke() } }
+  if (place === 'zen') { x.fillStyle = '#86b86c'; x.beginPath(); x.moveTo(-40, 34); x.quadraticCurveTo(-46, -40, 40, -44); x.quadraticCurveTo(36, 30, -40, 34); x.fill(); x.stroke()
+    x.beginPath(); x.moveTo(-40, 34); x.quadraticCurveTo(-4, -2, 30, -34); x.stroke() }
+  if (place === 'story') { x.fillStyle = '#fff6ee'; for (const sd of [-1, 1]) { x.beginPath(); x.moveTo(0, -30); x.quadraticCurveTo(sd * 24, -42, sd * 48, -34); x.lineTo(sd * 48, 30); x.quadraticCurveTo(sd * 24, 22, 0, 34); x.closePath(); x.fill(); x.stroke() }
+    x.strokeStyle = '#c9a8d8'; x.lineWidth = 5; for (const sd of [-1, 1]) for (const y of [-12, 4, 18]) { x.beginPath(); x.moveTo(sd * 10, y); x.lineTo(sd * 38, y - 4); x.stroke() } }
+  x.restore()
+  // the name, hand-lettered feel, and the line under it
+  x.fillStyle = '#4a2a18'; x.textAlign = 'left'; x.textBaseline = 'middle'
+  x.font = '700 82px Georgia, serif'; x.fillText(d.title, 190, 112)
+  x.fillStyle = '#7a4a2c'; x.font = '700 30px "Trebuchet MS", sans-serif'; x.fillText(d.sub, 194, 182)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t
+}
+function Signpost({ place }: { place: Place }) {
+  const d = SIGN[place], tex = useMemo(() => boardTexture(place), [place]), board = useRef<THREE.Group>(null), mat = useRef<THREE.MeshStandardMaterial>(null)
+  const set = useOpening((o) => o.set), setFocus = useOpening((o) => o.setFocus), wood = '#7a4e30'
+  useFrame(({ clock }, dt) => { const f = useOpening.getState().focus === place, g = board.current
+    if (g) { const want = f ? 1.08 : 1; g.scale.setScalar(g.scale.x + (want - g.scale.x) * Math.min(1, dt * 8)); g.rotation.z = f && !reduced ? Math.sin(clock.elapsedTime * 2.2) * 0.025 : 0 }
+    if (mat.current) mat.current.emissiveIntensity += ((f ? 0.28 : 0) - mat.current.emissiveIntensity) * Math.min(1, dt * 8) })
+  const over = (e: { stopPropagation: () => void }) => { e.stopPropagation(); setFocus(place); document.body.style.cursor = 'pointer' }
+  const out = () => { if (useOpening.getState().focus === place) setFocus(null); document.body.style.cursor = '' }
+  const H = place === 'zen' ? 5.6 : 3.8
+  return (
+    <group position={d.at} rotation={[0, d.rot, 0]}>
+      {place === 'zen' ? (
+        // a garden arch: two posts, a beam, vines and blossom along it; the sign hangs from the beam
+        <group>{[-2.6, 2.6].map((x) => <mesh key={x} position={[x, 3, 0]}><boxGeometry args={[0.32, 6, 0.32]} /><meshStandardMaterial color={wood} roughness={0.85} /></mesh>)}
+          <mesh position={[0, 6.05, 0]}><boxGeometry args={[6.2, 0.36, 0.42]} /><meshStandardMaterial color={WOOD_D} /></mesh>
+          {Array.from({ length: 16 }, (_, i) => { const t = i / 15, x = -2.9 + t * 5.8; return <mesh key={i} position={[x, 6.3 + Math.sin(i * 1.7) * 0.12, Math.cos(i * 2.3) * 0.2]} scale={0.3 + (i % 3) * 0.08}><icosahedronGeometry args={[1, 0]} /><meshStandardMaterial color={i % 4 === 0 ? '#ffa8c8' : i % 5 === 0 ? '#ffffff' : '#7fb36a'} roughness={0.8} /></mesh> })}
+          {[-2.6, 2.6].map((x) => Array.from({ length: 6 }, (_, i) => <mesh key={`${x}${i}`} position={[x + Math.sin(i * 2) * 0.18, 1 + i * 0.85, 0.15]} scale={0.24}><icosahedronGeometry args={[1, 0]} /><meshStandardMaterial color={i % 3 === 0 ? '#ffa8c8' : '#78ad62'} /></mesh>))}
+          {[-0.9, 0.9].map((x) => <mesh key={x} position={[x, 5.45, 0]}><cylinderGeometry args={[0.03, 0.03, 0.9, 5]} /><meshStandardMaterial color="#c9a477" /></mesh>)}
+        </group>
+      ) : (
+        <group><mesh position={[0, H / 2, -0.05]}><boxGeometry args={[0.3, H, 0.3]} /><meshStandardMaterial color={wood} roughness={0.85} /></mesh>
+          <mesh position={[0, H + 0.12, -0.05]}><coneGeometry args={[0.28, 0.3, 4]} /><meshStandardMaterial color={WOOD_D} /></mesh></group>
+      )}
+      <group ref={board} position={[0, place === 'zen' ? 4.6 : H - 0.2, 0.14]}>
+        <mesh onPointerOver={over} onPointerOut={out} onClick={(e) => { e.stopPropagation(); set(place) }}>
+          <boxGeometry args={[4.4, 2.2, 0.18]} />
+          <meshStandardMaterial attach="material-0" color={WOOD_D} /><meshStandardMaterial attach="material-1" color={WOOD_D} />
+          <meshStandardMaterial attach="material-2" color={WOOD_D} /><meshStandardMaterial attach="material-3" color={WOOD_D} />
+          <meshStandardMaterial ref={mat} attach="material-4" map={tex} roughness={0.85} emissive="#ffcf8a" emissiveIntensity={0} />
+          <meshStandardMaterial attach="material-5" color={WOOD_D} />
+        </mesh>
+        {place === 'story' && (
+          // the Coming soon ribbon across the board's corner
+          <group position={[0.95, -0.72, 0.1]} rotation={[0, 0, 0.18]}>
+            <mesh><planeGeometry args={[1.9, 0.42]} /><meshStandardMaterial color="#c9a8ee" /></mesh>
+            <Html center transform position={[0, 0, 0.01]} scale={0.22} zIndexRange={[0, 0]} style={{ pointerEvents: 'none' }}><div className="dio-ribbon">COMING SOON</div></Html>
+          </group>
+        )}
+      </group>
+    </group>
   )
-  return <>{S([NOOK.x, 8.4, NOOK.z], 'zen', 'Zen')}{S([-9.5, 6.4, 24], 'classic', 'Classic')}{S([TENT.x, 13.5, TENT.z + 2], 'story', 'Story', 'coming soon')}</>
+}
+function Signs() {
+  const sel = useOpening((o) => o.sel)
+  if (sel !== 'overview') return null
+  return <><Signpost place="zen" /><Signpost place="classic" /><Signpost place="story" /></>
 }

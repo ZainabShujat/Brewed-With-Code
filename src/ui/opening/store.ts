@@ -3,12 +3,16 @@ import { create } from 'zustand'
 // The storybook opening (28 Nov): which part of it is showing, and what's selected in the diorama.
 // Kept apart from gameplay state: nothing here is saved with a café.
 export type DioramaSel = 'overview' | 'classic' | 'zen' | 'story'
-type Opening = { on: boolean; sel: DioramaSel; set: (sel: DioramaSel) => void; open: () => void; close: () => void }
+// `focus`: the place you're pointing at or have moved to with the keys (its sign glows, its path warms, the panel
+// describes it); `sel`: the place you chose (the camera goes there and its page opens)
+export type Place = Exclude<DioramaSel, 'overview'>
+type Opening = { on: boolean; sel: DioramaSel; focus: Place | null; set: (sel: DioramaSel) => void; setFocus: (f: Place | null) => void; open: () => void; close: () => void }
 export const useOpening = create<Opening>((set) => ({
-  on: false, sel: 'overview',
-  set: (sel) => set({ sel }),
-  open: () => set({ on: true, sel: 'overview' }),
-  close: () => set({ on: false, sel: 'overview' }),
+  on: false, sel: 'overview', focus: null,
+  set: (sel) => set({ sel, focus: sel === 'overview' ? null : sel }),
+  setFocus: (focus) => set({ focus }),
+  open: () => set({ on: true, sel: 'overview', focus: null }),
+  close: () => set({ on: false, sel: 'overview', focus: null }),
 }))
 
 /** the prologue comic plays once per browser (a setting, not progress) */
