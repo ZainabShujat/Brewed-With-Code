@@ -42,7 +42,7 @@ The in-game credits list is `src/data/credits.ts`. Players open it from **Settin
 | Opening comics `public/comics/` | Images | Renders of the game, composited by script (`notes-brain/trailer/comics/`) | Ours |
 | How to Play images `public/howto/` | Images | Game screenshots | Ours |
 | UI sound effects (bell, chimes, clicks) | Audio | Synthesised in code (`systems/sound`) | Ours |
-| Loading screen, share image (`loading.webp`, `loading-sm.webp`, `og.jpg`) | Images | **AI-generated** with ChatGPT (OpenAI) image generation, 20 Nov | Usable: OpenAI's terms assign the output to the user, commercial use allowed. Keep the prompt/chat if you can |
+| Loading screen, share image (`loading.webp`, `loading-sm.webp`, `og.jpg`) | Images | Rendered from the game itself (29 Nov): the town scene staged with the trailer copy, plus the title board; `notes-brain/trailer/comics/shoot_loading.py` + `compose_loading.py`. Replaces the earlier ChatGPT illustration | Ours |
 | Title board (`title-board.webp`) | Image | Designed and drawn in code for this game | Ours |
 | App icons `icon.svg`, `icon*.png` | Images | Hand-written SVG in this repo; the PNGs are renders of it (20 Nov) | Ours |
 
@@ -63,12 +63,12 @@ Before a store build, check exact versions and transitive licences: `npx license
 | Tool | Purpose | Terms reviewed | Notes |
 | --- | --- | --- | --- |
 | Claude Code | Code, scripts, docs, comic compositing | **To do**: record date and terms version | Review generated code; it added no third-party code or assets beyond those listed above |
-| ChatGPT (OpenAI) image generation | Loading screen + share image | OpenAI Terms of Use, checked 29 Nov 2026 (you own the output) | Not protected by copyright on its own in many places, so others could reuse it; replace with a render of the game if that matters |
+| ChatGPT (OpenAI) image generation | The first loading illustration (20–29 Nov), now replaced | OpenAI Terms of Use (you own the output) | No longer shipped |
 
 ## Outstanding checks
 
 - [x] Loading screen and share image: made with ChatGPT; OpenAI's terms give you the output and allow commercial use.
-- [ ] Optional: recreate that scene from the game itself (like the opening comics) so every image is fully your own work.
+- [x] Recreated that scene from the game itself (29 Nov): every image in the game is now your own work.
 - [ ] Copy the licence pages for Quaternius, Kenney Suburban and Poly Haven into their folders as proof.
 - [ ] Decide whether to delete the 4 unused Sketchfab models and the unused fountain. They ship but aren't loaded; deleting them also shrinks the build.
 - [ ] Run `license-checker` before any Google Play build.
