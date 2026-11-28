@@ -55,8 +55,10 @@ type Shop = {
   texture: Texture | null        // the milk texture that went into the glass
   shotGlass: number              // ml of espresso waiting in the shot glass under the machine
   pulling: boolean; steaming: boolean; pouringMilk: boolean
+  grounds: number; grinding: boolean   // g of freshly ground coffee in the machine's basket, and whether you're grinding
   pitcher: Pitcher
-  pullTick: (dt: number) => void      // hold the machine
+  grindTick: (dt: number) => void     // hold the grinder: beans → grounds
+  pullTick: (dt: number) => void      // hold the machine: grounds → espresso
   pourShotGlass: () => void           // tip the shot glass into your glass
   fillPitcher: (t: MilkType, dt: number) => void // hold a milk bottle
   placePitcher: (at: Pitcher['at']) => void
@@ -86,6 +88,8 @@ const foamFrac = (t: Texture) => (t === 'micro' ? 0.06 : t === 'steamed' ? 0.12 
 // the Drink fields follow from what's really in the glass
 const derive = (d: Drink, c: Contents, texture: Texture | null): Drink => ({ ...d, shots: Math.round(c.espresso / SHOT_ML), chocolate: c.choc > 0, water: c.water > 0, milk: c.milk + c.foam > 15 ? texture ?? 'steamed' : 'none' })
 const fresh = () => ({ ml: { ...NO_CONTENTS }, spilled: false, texture: null as Texture | null, shake: 0, grains: [] as [number, number][], shakeAt: [0, 0] as [number, number], mixT: 0 })
+/** the most the grinder's basket holds: one full shot glass (95 ml) */
+export const GROUNDS_MAX = 95 * USE.beansPerMl
 const pour = (kind: Pour['kind'], color: string, tag?: string): Pour => ({ kind, t0: now(), color, tag })
 
 // a glass counts as full at 95% (just under the rim): milk and water stop pouring there
@@ -94,7 +98,7 @@ export const FULL = 0.95
 export const useShop = create<Shop>((set, get) => ({
   open: false, orders: {}, cup: false, drink: { ...EMPTY }, milkType: 'whole', milkStyle: 'steamed', pours: [],
   coins: 0, served: 0, last: null, menu: null,
-  ...fresh(), shotGlass: 0, pulling: false, steaming: false, pouringMilk: false, hint: '', shaking: null, cheer: null, filling: false,
+  ...fresh(), shotGlass: 0, grounds: 0, grinding: false, pulling: false, steaming: false, pouringMilk: false, hint: '', shaking: null, cheer: null, filling: false,
   pitcher: { milk: 0, foam: 0, type: 'whole', at: 'home', stretch: 0 },
   setMenu: (menu) => set({ menu }),
   openShop: (on) => { cafe.auto = on; cafe.serveEvery = 1e9; set({ open: on }) }, // customers arrive on their own; YOU serve them
@@ -154,9 +158,15 @@ export const useShop = create<Shop>((set, get) => ({
       grains.push([x, z]) }
     if (s.drink.topping === 'none' && shake >= 0.35) { if (!P().use(t as 'cocoa', USE.topping[t] ?? 3)) return; set({ shake, grains, drink: { ...s.drink, topping: t } }) }
     else set({ shake, grains }) },
-  pullTick: (dt) => { const s = get(); if (s.shotGlass >= 95) return; const add = Math.min(95 - s.shotGlass, 25 * dt)
-    if (!P().use('beans', add * USE.beansPerMl)) return
-    set({ shotGlass: s.shotGlass + add }) },
+  // 29 Nov: grinding is its own step. The grinder turns beans into grounds (12 g/s, up to one full shot glass' worth),
+  // and the machine can only pull as much espresso as there are grounds for (0.6 g per ml).
+  grindTick: (dt) => { const s = get(); if (s.grounds >= GROUNDS_MAX) return; const add = Math.min(GROUNDS_MAX - s.grounds, 12 * dt)
+    if (!P().use('beans', add)) return
+    set({ grounds: s.grounds + add }) },
+  pullTick: (dt) => { const s = get(); if (s.shotGlass >= 95) return
+    const add = Math.min(95 - s.shotGlass, 25 * dt, s.grounds / USE.beansPerMl)
+    if (add <= 1e-6) { if (!s.hint) set({ hint: 'no coffee in the machine: HOLD the grinder first' }); return }
+    set({ shotGlass: s.shotGlass + add, grounds: Math.max(0, s.grounds - add * USE.beansPerMl) }) },
   pourShotGlass: () => { const s = get()
     if (!s.cup) { set({ hint: 'put a glass on the coaster first' }); return }
     if (s.shotGlass < 3) { set({ hint: 'the shot glass is empty: hold the machine to pull a shot' }); return }

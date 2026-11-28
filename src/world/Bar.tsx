@@ -16,7 +16,7 @@ import { Model } from './Models'
 import { SHOT_FILL, textureOf, FULL } from '../systems/shop'
 import { CAP, filled, type Topping } from '../data/recipes'
 import { BAR, TOP, BZ, RZ, SPOUT_Y, MACHINE } from './barLayout'
-import { shotTarget, want, judgeShot, judgeSteam, judgeFill, STEAM_ZONES, STEAM_MAX, FILL_ZONE, nextStep, needs, type Step } from '../systems/targets'
+import { shotTarget, want, judgeShot, judgeGrind, judgeSteam, judgeFill, STEAM_ZONES, STEAM_MAX, FILL_ZONE, nextStep, needs, type Step } from '../systems/targets'
 import { liquidMat, surfaceTex, Surface, Stream, WhipSpiral, useCupGeometry, ceramic } from './Liquid'
 import { barSoundsTick, barSoundsStop } from '../systems/barSounds'
 import { preloadBarSounds } from '../systems/sound'
@@ -303,6 +303,7 @@ function BarPartTags() {
   const tag = (text: string, at: [number, number, number], k: string) => <Html key={k} zIndexRange={[19, 0]} position={at} center style={{ pointerEvents: 'none' }}><div className={'barpart ' + k}>{text}</div></Html>
   return <group>
     {/* each tag sits on the very spot you click for that part (the same points as the Hold / Grab targets) */}
+    {tag('hold to GRIND', [BAR.grinder[0] + 0.12, TOP + 0.02, BAR.grinder[2] - 0.3], 'grind')}
     {tag('hold for a SHOT', [MACHINE.x - 0.05, TOP + 0.84, MACHINE.z], 'shot')}
     {tag('shot glass', [SHOT_HOME[0], SHOT_HOME[1] - 0.12, SHOT_HOME[2]], 'glass')}
     {tag('hold to STEAM', [WAND[0] - 0.22, TOP + 0.52, WAND[2]], 'steam')}
@@ -474,9 +475,15 @@ export function Bar() {
       <Hold id="machine" tip="espresso machine: hold to pull a shot" pos={[MACHINE.x - 0.05, TOP + 0.62, MACHINE.z]} size={[0.4, 0.7, 0.62]}
         onStart={() => { pullT0 = performance.now(); useShop.setState({ pulling: true, hint: '' }) }}
         onEnd={() => { useShop.setState({ pulling: false }); judgeShot()
+          if (s().grounds < 0.5 && s().shotGlass < 8) { useShop.setState({ hint: 'Grind some beans first: HOLD the grinder beside the machine', cheer: { text: 'grind first!', t: performance.now() / 1000, good: false } }); return }
           // a quick tap pulls nothing you can see: say so (reviews: people didn't get the espresso machine)
           if (performance.now() - pullT0 < 450 && s().shotGlass < 8) useShop.setState({ hint: 'Hold it down! Keep pressing the machine until the ring turns green', cheer: { text: 'keep holding!', t: performance.now() / 1000, good: false } }) }}
         onHold={(dt) => s().pullTick(dt)} />
+      {/* the grinder (29 Nov): its own step now. Hold it to grind beans into the machine's basket; let go on green */}
+      <Hold id="grinder" tip="grinder: hold to grind beans for your shot" pos={[BAR.grinder[0], TOP + 0.26, BAR.grinder[2]]} size={[0.44, 0.52, 0.44]}
+        onStart={() => useShop.setState({ grinding: true, hint: '' })}
+        onEnd={() => { useShop.setState({ grinding: false }); judgeGrind() }}
+        onHold={(dt) => s().grindTick(dt)} />
       <SteamWand />
       {/* the shot glass: fills under the machine, then is poured into your glass */}
       <Grab id="shotglass" tip="shot glass: pick it up, then your glass" pos={SHOT_HOME} size={[0.26, 0.28, 0.3]} drops={{ cup: () => s().pourShotGlass() }}>
@@ -660,7 +667,7 @@ let pullT0 = 0
 // ── the guide: a bouncing arrow over the one thing to do next, a glowing ring where it goes, and a big label
 //    saying what to DO with it (press & hold / drag), so nobody has to guess (19 Nov review) ──
 const ACTION: Partial<Record<Step, string>> = {
-  glass: 'DRAG a glass → the mat', choc: 'DRAG → your glass', pull: 'HOLD the SHOT button on the machine', pourShot: 'DRAG the little shot glass → your glass',
+  glass: 'DRAG a glass → the mat', choc: 'DRAG → your glass', grind: 'HOLD the GRINDER (beside the machine)', pull: 'HOLD the SHOT button on the machine', pourShot: 'DRAG the little shot glass → your glass',
   water: 'DRAG → your glass', fillPitcher: 'PRESS & HOLD the milk', pitcherToWand: 'DRAG the milk jug → under the steam wand', steam: 'HOLD the STEAM knob (beside the jug)',
   pourMilk: 'DRAG the jug → your glass, HOLD to pour', topping: 'DRAG → your glass', serve: 'DRAG your glass → the pass',
 }
@@ -692,6 +699,7 @@ function spotFor(id: Step): Spot | null {
   switch (id) {
     case 'glass': return { at: [BAR.shelf.stacks[STACK_I[w.size]], TOP, RZ + 0.08], top: 0.5, to: cupMat }
     case 'choc': return { at: CHOC_AT, top: 0.25, to: cupMat }
+    case 'grind': return { at: [BAR.grinder[0], TOP, BAR.grinder[2]], top: 0.6 }
     case 'pull': return { at: [MACHINE.x, TOP, MACHINE.z], top: 0.95 }
     case 'pourShot': return { at: SHOT_HOME, top: 0.16, to: cupMat }
     case 'water': return { at: BAR.kettle, top: 0.22, to: cupMat }
@@ -732,7 +740,7 @@ function Guide() {
 // ── numbered station mats: the bar reads left to right in the order you work ──
 const MATS: { n: number; label: string; at: V3; steps: Step[] }[] = [
   { n: 1, label: 'glasses', at: [BAR.shelf.x, TOP + 0.58, RZ + 0.08], steps: ['glass'] },
-  { n: 2, label: 'espresso', at: [MACHINE.x, TOP + 0.02, BZ - 0.42], steps: ['pull', 'pourShot'] }, // in front of the shot glass, not over it
+  { n: 2, label: 'espresso', at: [MACHINE.x, TOP + 0.02, BZ - 0.42], steps: ['grind', 'pull', 'pourShot'] }, // in front of the shot glass, not over it
   { n: 3, label: 'milk', at: [0.83, TOP + 0.02, BZ - 0.16], steps: ['fillPitcher', 'pitcherToWand', 'steam', 'pourMilk'] },
   { n: 4, label: 'your glass', at: [CUP_AT[0], TOP + 0.02, BZ - 0.16], steps: [] },
   { n: 6, label: 'pass', at: [BAR.pass[0], TOP + 0.02, BZ - 0.16], steps: ['serve'] },

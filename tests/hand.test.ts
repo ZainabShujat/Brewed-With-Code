@@ -4,7 +4,7 @@ import { useShop } from '../src/systems/shop'
 import { CAP, filled } from '../src/data/recipes'
 
 const S = () => useShop.getState()
-const reset = () => { S().trash(); useShop.setState({ pours: [], shotGlass: 0, hint: '', pitcher: { milk: 0, foam: 0, type: 'whole', at: 'home', stretch: 0 } }) }
+const reset = () => { S().trash(); useShop.setState({ pours: [], shotGlass: 0, grounds: 57, hint: '', pitcher: { milk: 0, foam: 0, type: 'whole', at: 'home', stretch: 0 } }) }
 const hold = (fn: (dt: number) => void, secs: number) => { for (let t = 0; t < secs; t += 0.05) fn(0.05) }
 
 test('a latte by hand: two shots pulled and poured, milk filled, steamed and poured', () => {

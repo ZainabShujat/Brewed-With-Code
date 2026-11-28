@@ -333,14 +333,13 @@ export function Interior({ cutaway, pov, only = '' }: { cutaway: boolean; pov: b
 
 export { Puck }
 
-// the grinder (29 Nov): every shot uses 18 g of fresh beans, so while a shot is pulled the grinder whirs,
-// shivers and drops a little stream of grounds: it's why it sits beside the machine
+// the grinder (29 Nov): while you hold it, it whirs, shivers and drops a little stream of grounds
 function Grinder() {
   const g = useRef<THREE.Group>(null), grounds = useRef<THREE.InstancedMesh>(null), k = useRef(0)
   const o = useMemo(() => new THREE.Object3D(), [])
   const seeds = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ dx: (Math.sin(i * 12.9) * 0.5) * 0.03, dz: (Math.cos(i * 7.3) * 0.5) * 0.03, ph: i / 14 })), [])
   useFrame(({ clock }, dt) => {
-    const on = useShop.getState().pulling; k.current += ((on ? 1 : 0) - k.current) * Math.min(1, dt * 10)
+    const on = useShop.getState().grinding; k.current += ((on ? 1 : 0) - k.current) * Math.min(1, dt * 10)
     const t = clock.elapsedTime, w = k.current
     if (g.current) { g.current.position.set(BAR.grinder[0] + Math.sin(t * 90) * 0.004 * w, BAR.grinder[1] + Math.abs(Math.sin(t * 70)) * 0.003 * w, BAR.grinder[2]); g.current.rotation.y = Math.sin(t * 60) * 0.012 * w }
     const m = grounds.current; if (!m) return

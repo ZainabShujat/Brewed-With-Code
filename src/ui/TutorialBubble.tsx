@@ -12,14 +12,16 @@ const LINES: Record<number, Partial<Record<Step, string>>> = {
   0: {
     wait: "Hi, I'm Kozie! Your very first customer is coming. Let's make it together",
     glass: 'They want a SMALL espresso. Drag a small glass from shelf ① onto the glowing mat.',
-    pull: 'Now press and HOLD the espresso machine ②. Keep holding… and LET GO when the ring turns green!',
+    grind: 'Every coffee starts with fresh grounds. HOLD the grinder ② and LET GO when the ring turns green!',
+    pull: 'Now press and HOLD the espresso machine beside it. Keep holding… and LET GO on green!',
     pourShot: 'Lovely shot! Drag the shot glass onto your glass.',
     serve: "That's an espresso! Drag your glass to the pass ⑥",
   },
   1: {
     wait: 'You made your first drink! Next customer wants a latte: milk time.',
     glass: 'A MEDIUM glass this time. Drag it onto the mat.',
-    pull: 'One shot again: HOLD the machine, LET GO when the ring goes green.',
+    grind: 'Grind first: HOLD the grinder, LET GO on green.',
+    pull: 'Now one shot: HOLD the machine, LET GO when the ring goes green.',
     pourShot: 'Pour the shot into your glass.',
     fillPitcher: 'Milk has 4 little steps: fill, wand, steam, pour (see the tracker). First, HOLD the milk ③ to fill the pitcher.',
     pitcherToWand: 'Step 2: DRAG the milk jug under the steam wand.',

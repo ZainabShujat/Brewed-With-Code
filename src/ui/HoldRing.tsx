@@ -3,6 +3,7 @@ import { useShop } from '../systems/shop'
 import { CAP, filled } from '../data/recipes'
 import { want, shotTarget, coverage, STEAM_ZONES, STEAM_MAX, FILL_ZONE } from '../systems/targets'
 import { TOUCH } from '../systems/CameraRig'
+import { USE } from '../data/ingredients'
 
 // While you hold something at the bar (pull a shot, fill the pitcher, steam, pour, shake), a ring follows your
 // cursor and fills up as you go, with a tick where the order wants you to stop. Pure feedback: never blocks a click.
@@ -22,7 +23,8 @@ export function HoldRing() {
   // zone = [from, to] on the ring where letting go scores well, over = where it starts to count as too much:
   // the same numbers the judges use (judgeShot ±6 ml / >15 ml, STEAM_ZONES, FILL_ZONE), so the ring never disagrees
   let label = '', prog = 0, mark: number | null = null, zone: [number, number] | null = null, overAt = Infinity
-  if (s.pulling) { const t = shotTarget() || 30, k = t * 1.25; label = 'pull'; prog = s.shotGlass / k; mark = t / k; zone = [(t - 6) / k, (t + 6) / k]; overAt = (t + 15) / k }
+  if (s.grinding) { const t = Math.max(6, Math.max(0, shotTarget() - s.shotGlass) * USE.beansPerMl), k = t * 1.25; label = 'grind'; prog = s.grounds / k; mark = t / k; zone = [(t - 4) / k, (t + 4) / k]; overAt = (t + 9) / k }
+  else if (s.pulling) { const t = shotTarget() || 30, k = t * 1.25; label = 'pull'; prog = s.shotGlass / k; mark = t / k; zone = [(t - 6) / k, (t + 6) / k]; overAt = (t + 15) / k }
   else if (s.steaming) { label = 'steam'; prog = s.pitcher.stretch / STEAM_MAX; if (w && w.milk !== 'none') { const [a, b] = STEAM_ZONES[w.milk]; mark = (a + b) / 2 / STEAM_MAX; zone = [a / STEAM_MAX, b / STEAM_MAX]; overAt = b / STEAM_MAX } }
   else if (s.pouringMilk) { label = 'pour'; prog = s.cup ? filled(s.ml) / (CAP[s.drink.size] * 0.95) : 0; mark = 1; zone = [FILL_ZONE[0] / 0.95, FILL_ZONE[1] / 0.95]; overAt = FILL_ZONE[1] / 0.95 }
   else if (s.shaking) { label = 'shake'; prog = coverage(s.grains); mark = 0.6; zone = [0.6, Infinity] }

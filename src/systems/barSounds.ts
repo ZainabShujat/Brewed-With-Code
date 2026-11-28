@@ -3,7 +3,8 @@ import { loop, once, type Sample } from './sound'
 
 // What the coffee bar sounds like (29 Nov): each held action has its recording, started when the action starts and
 // faded out when it stops. Called every frame from the Bar; it only touches audio when something changes.
-//   pulling a shot   → the hand grinder + the espresso pump
+//   grinding         → the hand grinder
+//   pulling a shot   → the espresso pump
 //   steaming         → steam hiss
 //   any pour         → pouring (the shot into the glass, hot water, chocolate, milk into the glass or the jug)
 //   the cream can    → one short spray
@@ -18,7 +19,7 @@ let lastWhip = 0
 
 export function barSoundsTick() {
   const s = useShop.getState(), t = performance.now() / 1000
-  want('grind', s.pulling); want('shot', s.pulling)
+  want('grind', s.grinding); want('shot', s.pulling)
   want('steam', s.steaming)
   // a pour is "pouring" between its tool arriving (GO) and its action ending (dur, or the kind's default)
   const pouring = s.filling || s.pouringMilk || s.pours.some((p) => p.kind in ACT && t - p.t0 > GO && t - p.t0 < GO + (p.dur ?? ACT[p.kind]))

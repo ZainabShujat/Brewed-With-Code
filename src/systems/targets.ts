@@ -3,6 +3,7 @@ import { cafe } from '../world/Customers'
 import { CAP, SHOT_ML, filled, type Drink } from '../data/recipes'
 import { textureOf } from './shop'
 import { sfx } from './sound'
+import { USE } from '../data/ingredients'
 
 // Sweet spots: every hold has a target you can SEE on the object (a line on the shot glass, a zone on the pitcher's
 // thermometer, a band on your glass). Letting go inside it plays a ding and a little "spot on". Cozy: missing it
@@ -16,6 +17,10 @@ export function shotTarget() {
   if (!w || !s.cup) return 0
   return Math.max(0, w.shots - s.drink.shots) * SHOT_ML
 }
+/** g of grounds the order still needs (the shots still missing, less what's already in the shot glass) */
+export function groundsTarget() {
+  const s = useShop.getState(); return Math.max(0, shotTarget() - s.shotGlass) * USE.beansPerMl
+}
 /** steam time windows per texture (seconds of stretch), matching textureOf() */
 export const STEAM_ZONES = { micro: [0.3, 1.0], steamed: [1.0, 2.2], foamy: [2.2, 3.4] } as const
 export const STEAM_MAX = 3.4
@@ -24,6 +29,13 @@ export const FILL_ZONE = [0.85, 1.0] as const
 
 const cheer = (text: string, good = true) => { useShop.setState({ cheer: { text, t: performance.now() / 1000, good } }); try { (good ? sfx.good : sfx.meh)() } catch { /* no audio (tests, blocked autoplay) */ } }
 
+/** on letting go of the grinder: right on the dose this order needs (±4 g), or clearly over */
+export function judgeGrind() {
+  const s = useShop.getState(); if (!want() || s.grounds < 2) return
+  const off = s.grounds - groundsTarget()
+  if (Math.abs(off) <= 4) cheer('a perfect dose')
+  else if (off > 9) cheer('a little too much coffee', false)
+}
 export function judgeShot() {
   const s = useShop.getState(), target = shotTarget()
   if (!target || s.shotGlass < 3) return
@@ -50,13 +62,14 @@ export { coverage } from '../data/recipes'
 
 // ── the next thing to do, worked out from the ticket and what's already in your glass ──
 // One source of truth for the glowing hint on the counter, the hint line and Kozie's tutorial.
-export type Step = 'wait' | 'glass' | 'choc' | 'pull' | 'pourShot' | 'water' | 'fillPitcher' | 'pitcherToWand' | 'steam' | 'pourMilk' | 'topping' | 'serve'
+export type Step = 'wait' | 'glass' | 'choc' | 'grind' | 'pull' | 'pourShot' | 'water' | 'fillPitcher' | 'pitcherToWand' | 'steam' | 'pourMilk' | 'topping' | 'serve'
 export function nextStep(): { id: Step; text: string } {
   const s = useShop.getState(), w = want(), d = s.drink, p = s.pitcher, inPitcher = p.milk + p.foam
   const fill = s.cup ? filled(s.ml) / CAP[d.size] : 0
   if (!w) return { id: 'wait', text: cafe.line.size ? 'a customer is walking up…' : 'waiting for customers…' }
   if (!s.cup) return { id: 'glass', text: `DRAG a ${w.size} glass onto the mat` }
   if (w.chocolate && !d.chocolate) return { id: 'choc', text: 'DRAG the chocolate sauce onto your glass' }
+  if (d.shots < w.shots && s.shotGlass < 5 && s.grounds < groundsTarget() - 3) return { id: 'grind', text: 'HOLD the grinder · LET GO on green' }
   if (d.shots < w.shots && s.shotGlass < 5) return { id: 'pull', text: 'HOLD the espresso machine · LET GO on green' }
   if (d.shots < w.shots) return { id: 'pourShot', text: 'DRAG the shot glass onto your glass' }
   if (w.water && !d.water) return { id: 'water', text: 'DRAG the kettle onto your glass' }
@@ -71,11 +84,11 @@ export function nextStep(): { id: Step; text: string } {
 }
 /** the whole order as a short list of steps (for the step tracker): icon + short name, in the order you do them */
 // (emoji that exist everywhere: the 'pouring' one shows as an empty box on Windows and older Android)
-export const STEP_LABEL: Record<Step, [string, string]> = { wait: ['⏳', 'wait'], glass: ['🥛', 'glass'], choc: ['🍫', 'chocolate'], pull: ['☕', 'pull shot'], pourShot: ['⬇️', 'shot in'], water: ['💧', 'hot water'],
+export const STEP_LABEL: Record<Step, [string, string]> = { wait: ['⏳', 'wait'], glass: ['🥛', 'glass'], choc: ['🍫', 'chocolate'], grind: ['☕', 'grind'], pull: ['☕', 'pull shot'], pourShot: ['⬇️', 'shot in'], water: ['💧', 'hot water'],
   fillPitcher: ['🐄', 'fill milk'], pitcherToWand: ['➡️', 'to wand'], steam: ['♨️', 'steam'], pourMilk: ['⬇️', 'pour milk'], topping: ['✨', 'topping'], serve: ['🔔', 'serve'] }
 export function orderSteps(): Step[] {
   const w = want(); if (!w) return []
-  return ['glass', ...(w.chocolate ? ['choc'] : []), 'pull', 'pourShot', ...(w.water ? ['water'] : []), ...(w.milk !== 'none' ? ['fillPitcher', 'pitcherToWand', 'steam', 'pourMilk'] : []), ...(w.topping !== 'none' ? ['topping'] : []), 'serve'] as Step[]
+  return ['glass', ...(w.chocolate ? ['choc'] : []), 'grind', 'pull', 'pourShot', ...(w.water ? ['water'] : []), ...(w.milk !== 'none' ? ['fillPitcher', 'pitcherToWand', 'steam', 'pourMilk'] : []), ...(w.topping !== 'none' ? ['topping'] : []), 'serve'] as Step[]
 }
 /** which tools this order needs out on the counter (no order: everything) */
 export function needs() {

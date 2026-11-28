@@ -26,13 +26,20 @@ test('bulk is locked until level 3, cheaper per unit once unlocked; no coins, no
   assert.ok(packPrice('flour', 'bulk') / packAmount('flour', 'bulk') < packPrice('flour', 'regular') / packAmount('flour', 'regular'))
   useDay.setState({ bank: 0 }); assert.match(Pn().buy('flour', 'regular'), /Kozens/)
 })
-test('a shot uses 18 g of beans; an empty pantry stops the shot and says where to buy', () => {
-  fresh(); useShop.setState({ shotGlass: 0 })
-  const b = Pn().stock.beans; hold(S().pullTick, 1.2)
-  assert.ok(Math.abs((b - Pn().stock.beans) - S().shotGlass * 0.6) < 0.01, 'beans used match the espresso pulled')
-  usePantry.setState({ stock: { ...Pn().stock, beans: 0 } }); useShop.setState({ shotGlass: 0 })
-  hold(S().pullTick, 1); assert.equal(S().shotGlass, 0)
+test('beans are used at the grinder (18 g a shot); the machine pulls only what was ground; no beans, no grounds', () => {
+  fresh(); useShop.setState({ shotGlass: 0, grounds: 0 })
+  const b = Pn().stock.beans; hold(S().grindTick, 1.5)
+  assert.ok(Math.abs((b - Pn().stock.beans) - S().grounds) < 0.01, 'beans used = grounds made')
+  assert.ok(Math.abs(S().grounds - 18) < 0.5, `12 g/s for 1.5 s ≈ one shot's dose (${S().grounds})`)
+  hold(S().pullTick, 3); assert.ok(Math.abs(S().shotGlass - 30) < 1, `one dose pulls one 30 ml shot (${S().shotGlass})`)
+  assert.ok(S().grounds < 0.01, 'the grounds are used up')
+  usePantry.setState({ stock: { ...Pn().stock, beans: 0 } }); useShop.setState({ shotGlass: 0, grounds: 0 })
+  hold(S().grindTick, 1); assert.equal(S().grounds, 0)
   assert.match(Pn().note?.text ?? '', /Daily Grind/)
+})
+test('pulling with nothing ground pulls nothing and says to grind first', () => {
+  fresh(); useShop.setState({ shotGlass: 0, grounds: 0, hint: '' })
+  hold(S().pullTick, 1); assert.equal(S().shotGlass, 0); assert.match(S().hint, /grinder/)
 })
 test('a cake layer pours kitchen batter and takes nothing more from the pantry', () => {
   fresh(); useCake.getState().reset(); useCake.getState().setTin('round'); useKitchen.setState({ batter: { vanilla: 1, chocolate: 0, strawberry: 0 } })
