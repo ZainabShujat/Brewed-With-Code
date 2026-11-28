@@ -145,7 +145,7 @@ function watchContext(c: HTMLCanvasElement) {
     try { useDayCtx.getState().save(); usePantryCtx.getState().save() } catch { /* best effort */ }
     if (document.querySelector('.ctxlost')) return
     const d = document.createElement('div'); d.className = 'ctxlost'
-    d.innerHTML = '<div><b>Your café needed a breather ☕</b><span>your phone ran low on memory · reloading…</span></div>'
+    d.innerHTML = '<div><b>Your café needed a breather </b><span>your phone ran low on memory · reloading…</span></div>'
     document.body.appendChild(d); setTimeout(() => location.reload(), 1600)
   }, false)
 }

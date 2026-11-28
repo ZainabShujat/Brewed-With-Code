@@ -6,6 +6,7 @@ import type { Drink } from '../data/recipes'
 import { kozens } from '../systems/money'
 import { Happy, Neutral, Upset } from './icons'
 import { Money } from './Money'
+import { Glyph } from './glyphs'
 
 // What's in the cup, in words
 function describe(d: Drink) {
@@ -24,7 +25,7 @@ const TABS: Tab[] = ['shots', 'extras', 'milk', 'topping']
 function Swatch({ color, label, onClick, icon, on }: { color?: string; label: string; onClick: () => void; icon?: string; on?: boolean }) {
   return (
     <button className={'sw' + (on ? ' picked' : '')} onClick={onClick}>
-      <span className="dot" style={{ background: color ?? '#fff6ee' }}>{icon}</span>
+      <span className="dot" style={{ background: color ?? '#fff6ee' }}>{icon && <Glyph e={icon} />}</span>
       <span className="lbl">{label}</span>
     </button>
   )
@@ -58,7 +59,7 @@ export function ShopHud() {
       {mode === 'pov' && (
         <div className="tray">
           {!shop.cup ? (
-            <div className="opts"><button className="boxbtn" onClick={() => shop.takeCup()}>☕ take a cup</button></div>
+            <div className="opts"><button className="boxbtn" onClick={() => shop.takeCup()}><Glyph e="☕" /> take a cup</button></div>
           ) : (
             <>
               <div className="steps">{TABS.map((t) => <span key={t} className={t === tab ? 'on' : ''} style={{ cursor: 'pointer' }} onClick={() => setTab(t)}>{t}</span>)}</div>
@@ -81,7 +82,7 @@ export function ShopHud() {
                   <Swatch icon="🌈" label="sprinkles" on={d.topping === 'sprinkles'} onClick={() => shop.top('sprinkles')} />
                   <Swatch color="#ffffff" label="whipped" on={d.topping === 'whipped'} onClick={() => shop.top('whipped')} />
                 </>}
-                <button className="boxbtn" disabled={!order} onClick={() => shop.serve()}>🔔 serve</button>
+                <button className="boxbtn" disabled={!order} onClick={() => shop.serve()}><Glyph e="🔔" /> serve</button>
                 <button className="redo" onClick={() => shop.trash()} title="bin it">↺</button>
               </div>
             </>

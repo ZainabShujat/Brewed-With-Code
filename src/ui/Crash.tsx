@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react'
+import { Glyph } from './glyphs'
 
 // Crash safety: any error is recorded in window.__errors (the automated play-through fails on it), and a
 // crash while drawing shows a friendly card with Reload instead of a blank screen. Saves live in
@@ -32,7 +33,7 @@ export class CrashGuard extends Component<{ children: ReactNode }, { err: string
     return (
       <div className="crash">
         <div className="card">
-          <div className="h">Oops, the café tripped over ☕</div>
+          <div className="h">Oops, the café tripped over <Glyph e="☕" /></div>
           <p>Something went wrong. Your Kozens and days are saved.</p>
           <button className="brew-go" onClick={() => location.reload()}>Reload the café</button>
           <small>{this.state.err}</small>

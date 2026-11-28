@@ -5,6 +5,7 @@ import { loop, sfx } from '../systems/sound'
 import type { Milk, MilkType } from '../data/recipes'
 import { drinkSvg } from './drinkSvg'
 import { kozens } from '../systems/money'
+import { Glyph } from './glyphs'
 
 // ── The coffee bar as a sequence of short, skill-based steps (Papa's-style stations) ─────────
 // Grind → Pull the shot → Extras → Steam the milk → Pour → Top → Serve.
@@ -118,7 +119,7 @@ export function BrewHud() {
 
       <div className="brew">
         {step === 'start' && (order
-          ? <button className="brew-go" onClick={begin}>Start this order ☕</button>
+          ? <button className="brew-go" onClick={begin}>Start this order <Glyph e="☕" /></button>
           : <div className="brew-wait">Waiting for the next customer…</div>)}
 
         {m && (
@@ -145,7 +146,7 @@ export function BrewHud() {
 
         {step === 'extras' && (
           <>
-            <div className="brew-title">Extras? Pick up the 🍫 chocolate or 💧 kettle and click your glass {d.chocolate ? '· 🍫 in' : ''}{d.water ? ' · 💧 in' : ''}</div>
+            <div className="brew-title">Extras? Pick up the <Glyph e="🍫" /> chocolate or <Glyph e="💧" /> kettle and click your glass {d.chocolate ? <> · <Glyph e="🍫" /> in</> : ''}{d.water ? <> · <Glyph e="💧" /> in</> : ''}</div>
             <div className="brew-row">
               <button className="chip go" onClick={() => { setScore((o) => ({ ...o, extras: want && d.water === want.water && d.chocolate === want.chocolate ? 3 : 0 })); next('extras') }}>next →</button>
             </div>
@@ -165,7 +166,7 @@ export function BrewHud() {
           <>
             <div className="brew-title">Hand it over</div>
             <div className="brew-row">
-              <button className="brew-go" onClick={serve}>🔔 Serve</button>
+              <button className="brew-go" onClick={serve}><Glyph e="🔔" /> Serve</button>
               <button className="chip ghost" onClick={begin}>↺ start over</button>
             </div>
           </>

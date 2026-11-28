@@ -8,6 +8,8 @@ import { KEEPERS } from '../data/shopkeepers'
 import { keeperPos, KEEPER_SHOPS } from '../world/Keepers'
 import { INGREDIENTS, PACKS, packAmount, packPrice, fmt, type IngredientId, type PackKind } from '../data/ingredients'
 import { kozens } from '../systems/money'
+import { Glyph, Txt } from './glyphs'
+import { IngIcon } from './icons'
 
 // Walk up to an ingredient shop's door on the street: a prompt appears; press F (or tap it) to go in.
 // Inside: what this shop sells, how much you have, and the packs you can buy with Kozens from your bank.
@@ -39,11 +41,11 @@ export function StreetShop() {
   return (
     <>
       {talk && <div className="talkbox" onPointerDown={(e) => e.stopPropagation()}>
-        <b>{at.icon} {k.name}</b><span>{k.lines[talk.i % k.lines.length]}</span><small>{TOUCH ? 'tap talk again for more' : 'T: more · Esc: bye'}</small>
+        <b><Glyph e={at.icon ?? ''} /> {k.name}</b><span><Txt s={k.lines[talk.i % k.lines.length]} /></span><small>{TOUCH ? 'tap talk again for more' : 'T: more · Esc: bye'}</small>
       </div>}
       <div className="shop-prompt" onPointerDown={(e) => e.stopPropagation()}>
-        <button onClick={() => setTalk((t) => ({ shop: at, i: t ? t.i + 1 : 0 }))}>💬 talk to <b>{k.name}</b> {!TOUCH && <kbd>T</kbd>}</button>
-        {at.store && <button onClick={() => setOpen(at)}>🛒 buy {!TOUCH && <kbd>F</kbd>}</button>}
+        <button onClick={() => setTalk((t) => ({ shop: at, i: t ? t.i + 1 : 0 }))}><Glyph e="💬" /> talk to <b>{k.name}</b> {!TOUCH && <kbd>T</kbd>}</button>
+        {at.store && <button onClick={() => setOpen(at)}><Glyph e="🛒" /> buy {!TOUCH && <kbd>F</kbd>}</button>}
       </div>
     </>
   )
@@ -53,25 +55,25 @@ function ShopCounter({ shop, close }: { shop: Shop; close: () => void }) {
   const stock = usePantry((s) => s.stock), bank = useDay((s) => s.bank), level = usePantry.getState().level()
   const [msg, setMsg] = useState('')
   const items = (Object.keys(INGREDIENTS) as IngredientId[]).filter((id) => INGREDIENTS[id].store === shop.store)
-  const buy = (id: IngredientId, k: PackKind) => { const why = usePantry.getState().buy(id, k); setMsg(why ? `can't buy: ${why}` : `bought ${fmt(id, packAmount(id, k))} of ${INGREDIENTS[id].label} ✨`) }
+  const buy = (id: IngredientId, k: PackKind) => { const why = usePantry.getState().buy(id, k); setMsg(why ? `can't buy: ${why}` : `bought ${fmt(id, packAmount(id, k))} of ${INGREDIENTS[id].label}`) }
   return (
     <div className="shop-counter" onPointerDown={(e) => e.stopPropagation()}>
       <div className="sc-head">
-        <div><span className="sc-icon">{shop.icon}</span><b>{shop.name}</b><small className="sc-keeper"> · {KEEPERS[shop.kind]?.name} at the counter</small></div>
-        <div className="sc-bank">🏦 {kozens(bank)} · café level {level}</div>
+        <div><span className="sc-icon"><Glyph e={shop.icon ?? ''} /></span><b>{shop.name}</b><small className="sc-keeper"> · {KEEPERS[shop.kind]?.name} at the counter</small></div>
+        <div className="sc-bank"><Glyph e="🏦" /> {kozens(bank)} · café level {level}</div>
         <button className="sc-x" onClick={close} title="leave the shop (Esc)">✕</button>
       </div>
       <div className="sc-list">
         {items.map((id) => { const it = INGREDIENTS[id]
           return (
             <div key={id} className="sc-row">
-              <div className="sc-name"><span>{it.icon}</span>{it.label}<small>you have {fmt(id, stock[id])}</small></div>
+              <div className="sc-name"><span><IngIcon id={id} size={20} /></span>{it.label}<small>you have {fmt(id, stock[id])}</small></div>
               <div className="sc-packs">
                 {(Object.keys(PACKS) as PackKind[]).map((k) => { const locked = level < PACKS[k].level, price = packPrice(id, k)
                   return (
                     <button key={k} className={'sc-pack' + (locked ? ' locked' : '')} disabled={locked || bank < price} onClick={() => buy(id, k)}
                       title={locked ? `unlocks at café level ${PACKS[k].level}` : `${PACKS[k].label}${PACKS[k].discount ? ` (${Math.round(PACKS[k].discount * 100)}% off)` : ''}`}>
-                      <i>{PACKS[k].label}</i><b>{fmt(id, packAmount(id, k))}</b><em>{locked ? `🔒 lv ${PACKS[k].level}` : kozens(price)}</em>
+                      <i>{PACKS[k].label}</i><b>{fmt(id, packAmount(id, k))}</b><em>{locked ? `lv ${PACKS[k].level}` : kozens(price)}</em>
                     </button>)
                 })}
               </div>

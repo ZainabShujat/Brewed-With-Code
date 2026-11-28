@@ -8,13 +8,15 @@ import { cafe } from '../world/Customers'
 import { TABLES } from '../world/layout'
 import { sfx } from '../systems/sound'
 import { TOUCH } from '../systems/CameraRig'
+import { Glyph } from './glyphs'
+import { Txt } from './glyphs'
 
 // Winding down after closing: you walk the quiet café, a couple of regulars linger over their last cup, and a few
 // small, optional things glow: flip the sign, wipe a table, say goodnight, step out for some air. No score, no clock.
 // "Start Day N+1" (or Next day) ends it.
 type Chore = { id: string; label: string; how: string; done: string; near: (x: number, z: number) => boolean }
 const CHORES: Chore[] = [
-  { id: 'wipe', label: 'wipe a table', how: 'wipe this table', done: 'Sparkly clean ✨', near: (x, z) => TABLES.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.6) },
+  { id: 'wipe', label: 'wipe a table', how: 'wipe this table', done: 'Sparkly clean', near: (x, z) => TABLES.some(([tx, tz]) => Math.hypot(x - tx, z - tz) < 2.6) },
   { id: 'bye', label: 'say goodnight to a guest', how: 'say goodnight', done: 'They waved back. 👋', near: (x, z) => cafe.pool.some((c) => c.phase === 'sit' && Math.hypot(c.pos.x - x, c.pos.z - z) < 2.6) },
   { id: 'air', label: 'step outside', how: 'take a breath of night air', done: 'The lid lights look lovely from out here.', near: (_x, z) => z > 16 },
 ]
@@ -50,14 +52,14 @@ export function WindDown() {
   return (
     <>
       <div className={'wind' + (w.open ? '' : ' shut')}>
-        <div className="wd-h" onClick={() => useWind.setState({ open: !w.open })}>🌙 Winding down <small>{w.open ? '▾' : '▸'}</small></div>
+        <div className="wd-h" onClick={() => useWind.setState({ open: !w.open })}><Glyph e="🌙" /> Winding down <small>{w.open ? '▾' : '▸'}</small></div>
         {w.open && <>
           <div className="wd-sub">little things, if you feel like it</div>
-          {CHORES.map((c) => <div key={c.id} className={'wd-row' + (w.done.includes(c.id) ? ' ok' : '')}><i>{w.done.includes(c.id) ? '✓' : '○'}</i>{c.label}{!w.done.includes(c.id) && HOW[c.id] && <div className="wd-how">{HOW[c.id]}</div>}</div>)}
+          {CHORES.map((c) => <div key={c.id} className={'wd-row' + (w.done.includes(c.id) ? ' ok' : '')}><i>{w.done.includes(c.id) ? '✓' : '○'}</i>{c.label}{!w.done.includes(c.id) && HOW[c.id] && <div className="wd-how"><Txt s={HOW[c.id]} /></div>}</div>)}
         </>}
         <button className="wd-go" onClick={endWind}>Start Day {day + 1} →</button>
       </div>
-      {talking && <div className="wd-say" key={w.sayT}><b>Kozie</b>{w.say}</div>}
+      {talking && <div className="wd-say" key={w.sayT}><b>Kozie</b><Txt s={w.say} /></div>}
     </>
   )
 }

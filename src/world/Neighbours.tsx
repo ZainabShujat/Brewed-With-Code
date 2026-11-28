@@ -8,6 +8,7 @@ import { mat, glow } from './mats'
 import { RBox } from './Soft'
 import { nightGlow, shopGlass } from './Lighting'
 import { STREET as S, SHOPS, SHOP_DEPTH, PARK, FOUNTAIN, BENCHES, BUS_STOP, CART, WALL_T, DOOR_W, COUNTER_DEPTH, inShop, type Shop } from './streetLayout'
+import { glyphSvg } from '../ui/glyphs'
 
 // The neighbours: shopfronts along the street (human scale, 1 unit ≈ 1 m). Four of them are REAL shops that sell
 // the café's ingredients (The Daily Grind, Moo & Oat, Flour & Co., Sugar Plum: walk up to the door to buy);
@@ -28,11 +29,17 @@ const signTex = (text: string, bg: string, fg = '#fbf3e6') => canvas(512, 128, (
   while (x.measureText(text).width > 440 && size > 30) { size -= 4; x.font = `bold ${size}px 'Trebuchet MS', sans-serif` }
   x.fillText(text, 256, 68)
 })
-const iconTex = (icon: string, bg: string) => canvas(256, 256, (x) => {
-  x.fillStyle = bg; x.beginPath(); x.arc(128, 128, 124, 0, Math.PI * 2); x.fill()
-  x.strokeStyle = '#fbf3e6'; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, 110, 0, Math.PI * 2); x.stroke()
-  x.font = "140px 'Segoe UI Emoji', 'Apple Color Emoji', 'Noto Color Emoji', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(icon, 128, 138)
-})
+// the shop's round hanging sign: its glyph (an SVG, drawn in once it has loaded) on the shop's trim colour
+const iconTex = (icon: string, bg: string) => {
+  let ctx: CanvasRenderingContext2D | null = null
+  const t = canvas(256, 256, (x) => { ctx = x
+    x.fillStyle = bg; x.beginPath(); x.arc(128, 128, 124, 0, Math.PI * 2); x.fill()
+    x.fillStyle = '#fbf3e6'; x.beginPath(); x.arc(128, 128, 100, 0, Math.PI * 2); x.fill()
+    x.strokeStyle = '#fbf3e6'; x.lineWidth = 10; x.beginPath(); x.arc(128, 128, 112, 0, Math.PI * 2); x.stroke() })
+  const svg = glyphSvg(icon).replace(/width="[^"]+" height="[^"]+"/, 'width="150" height="150"')
+  if (t && ctx && svg) { const img = new Image(); img.onload = () => { ctx!.drawImage(img, 53, 53, 150, 150); t.needsUpdate = true }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')) }
+  return t
+}
 const stripeTex = (a: string, b: string, n: number) => { const t = canvas(256, 16, (x) => { for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? b : a; x.fillRect(i * 32, 0, 32, 16) } }); if (t) { t.wrapS = THREE.RepeatWrapping; t.repeat.set(n / 8, 1) } return t }
 
 // signs made once and shared (never inside a condition)
@@ -360,7 +367,7 @@ function BusStop() {
 // level 1: where it all begins. A little coffee cart on the corner, with a striped umbrella and a chalkboard
 function CoffeeCart() {
   const stripes = useMemo(() => new THREE.MeshStandardMaterial({ map: stripeTex('#e98fa6', '#fbf3e6', 16), roughness: 0.8, side: THREE.DoubleSide }), [])
-  const board = useMemo(() => new THREE.MeshStandardMaterial({ map: signTex('coffee ☕', '#2f2a35') }), [])
+  const board = useMemo(() => new THREE.MeshStandardMaterial({ map: signTex('coffee', '#2f2a35') }), [])
   return (
     <group position={[CART.x, 0.16, CART.z]} rotation={[0, Math.PI, 0]}>
       <RBox size={[2.3, 0.95, 1.1]} pos={[0, 0.85, 0]} color={C.mint} r={0.08} />

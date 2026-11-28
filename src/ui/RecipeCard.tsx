@@ -12,6 +12,7 @@ import { canMix } from '../systems/shop'
 import { sfx } from '../systems/sound'
 import { Happy, Neutral, Upset, Cup } from './icons'
 import { Money } from './Money'
+import { Glyph } from './glyphs'
 
 // The coffee bar's HUD for making drinks by hand: the order ticket, a live recipe card that ticks itself off as you
 // work, a hint for what to do next, and the result when you serve. No meters: the objects are the meters
@@ -44,7 +45,7 @@ export function RecipeCard() {
   const step = nextStep(), next = s.hint || step.text
   const steps = orderSteps(), at = steps.indexOf(step.id)
   // HOLD / DRAG / LET GO stand out, so you know at a glance which kind of move it is
-  const words = next.split(/(HOLD|DRAG|LET GO)/).map((t, i) => (t === 'HOLD' || t === 'DRAG' || t === 'LET GO') ? <b key={i} className={'verb v-' + t.replace(' ', '').toLowerCase()}>{t === 'HOLD' ? '👆 hold' : t === 'DRAG' ? '✋ drag' : 'let go'}</b> : t)
+  const words = next.split(/(HOLD|DRAG|LET GO)/).map((t, i) => (t === 'HOLD' || t === 'DRAG' || t === 'LET GO') ? <b key={i} className={'verb v-' + t.replace(' ', '').toLowerCase()}>{t === 'HOLD' ? 'hold' : t === 'DRAG' ? 'drag' : 'let go'}</b> : t)
   const tutOn = useTutorial((t) => t.lesson < 2), guide = useGuide()
 
   const fresh = s.last && performance.now() / 1000 - s.last.t < 2.5
@@ -67,11 +68,11 @@ export function RecipeCard() {
         {canMix(s) && <button className="chip" onClick={() => { s.mix(); sfx.tap() }} title="shake the glass to mix the layers (before any topping)">Shake</button>}
         {!order && s.cup && filled(ml) >= 10 && <button className="chip go" onClick={() => { s.enjoy(); sfx.perfect() }} title="nobody's waiting for it: enjoy it yourself"><Cup size={16} /> Drink it yourself</button>}
       </div>}
-      {!tutOn && <button className="guidetoggle" onClick={guide.toggle} title="step-by-step help at the bar">🎓 guide {guide.on ? 'on' : 'off'}</button>}{/* from the 3rd order (after Kozie's two), guidance is optional */}
+      {!tutOn && <button className="guidetoggle" onClick={guide.toggle} title="step-by-step help at the bar"><Glyph e="🎓" /> guide {guide.on ? 'on' : 'off'}</button>}{/* from the 3rd order (after Kozie's two), guidance is optional */}
       <div className={'brew-next' + (ready ? ' ready' : '')} style={!tutOn && !guide.on ? { display: 'none' } : undefined}>
         {at >= 0 && <div className="stepbar"><b style={{ width: `${(at / Math.max(1, steps.length - 1)) * 100}%` }} /></div>}
         {!tutOn && <div className="brew-say">{at >= 0 && <em>step {at + 1} of {steps.length} · </em>}{words}</div>}
-        {!tutOn && hoverTip.text && <div className="brew-tip">👆 {hoverTip.text}</div>}
+        {!tutOn && hoverTip.text && <div className="brew-tip"><Glyph e="👆" /> {hoverTip.text}</div>}
       </div>
       {fresh && s.last && (
         <div className="brewpop" key={s.last.t}>
@@ -81,7 +82,7 @@ export function RecipeCard() {
         </div>
       )}
       {cheering && s.cheer && <div className={'cheer' + (s.cheer.good ? '' : ' off')} key={s.cheer.t}>{s.cheer.text}</div>}
-      {s.cup && <button className="brew-bin" onClick={() => s.trash()} title="bin this glass and start again">🗑 start over</button>}
+      {s.cup && <button className="brew-bin" onClick={() => s.trash()} title="bin this glass and start again"><Glyph e="🗑" /> start over</button>}
     </>
   )
 }

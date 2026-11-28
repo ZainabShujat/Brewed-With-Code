@@ -28,7 +28,7 @@ export function judgeShot() {
   const s = useShop.getState(), target = shotTarget()
   if (!target || s.shotGlass < 3) return
   const off = s.shotGlass - target
-  if (Math.abs(off) <= 6) cheer('spot on ✨')
+  if (Math.abs(off) <= 6) cheer('spot on')
   else if (off > 15) cheer('a little too much', false)
 }
 export function judgeSteam() {
@@ -36,14 +36,14 @@ export function judgeSteam() {
   if (!w || w.milk === 'none' || s.pitcher.at !== 'wand' || s.pitcher.milk + s.pitcher.foam < 1) return
   const got = textureOf(s.pitcher.stretch)
   if (s.pitcher.stretch < STEAM_ZONES[w.milk][0]) return // still going: no verdict yet
-  if (got === w.milk) cheer(w.milk === 'micro' ? 'silky ✨' : w.milk === 'foamy' ? 'so foamy ✨' : 'nicely steamed ✨')
+  if (got === w.milk) cheer(w.milk === 'micro' ? 'silky' : w.milk === 'foamy' ? 'so foamy' : 'nicely steamed')
   else if (s.pitcher.stretch > STEAM_ZONES[w.milk][1]) cheer('steamed a bit long', false)
 }
 export function judgeFill() {
   const s = useShop.getState(); if (!s.cup) return
   const f = filled(s.ml) / CAP[s.drink.size]
   if (s.spilled) cheer('oops, spilled', false)
-  else if (f >= FILL_ZONE[0] && f <= FILL_ZONE[1]) cheer('perfect fill ✨')
+  else if (f >= FILL_ZONE[0] && f <= FILL_ZONE[1]) cheer('perfect fill')
 }
 
 export { coverage } from '../data/recipes'
@@ -67,7 +67,7 @@ export function nextStep(): { id: Step; text: string } {
   }
   if (w.milk !== 'none' && fill < 0.75) return { id: 'pourMilk', text: 'DRAG the jug onto your glass and HOLD to pour' }
   if (w.topping !== 'none' && d.topping === 'none') return { id: 'topping', text: w.topping === 'whipped' ? 'DRAG the cream onto your glass' : `DRAG the ${w.topping} over your glass` }
-  return { id: 'serve', text: 'DRAG your glass onto the pass 🔔' }
+  return { id: 'serve', text: 'DRAG your glass onto the pass' }
 }
 /** the whole order as a short list of steps (for the step tracker): icon + short name, in the order you do them */
 // (emoji that exist everywhere: the 'pouring' one shows as an empty box on Windows and older Android)

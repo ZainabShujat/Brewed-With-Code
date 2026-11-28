@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { Suspense, useMemo } from 'react'
+import { Suspense, useEffect, useMemo } from 'react'
 import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { STREET as S, SHOPS, SHOP_DEPTH, PARK, GARDEN } from './streetLayout'
@@ -67,6 +67,11 @@ export function tiled(parts: THREE.Mesh[], mats: THREE.Matrix4[], matFor: (p: TH
   }
   return out
 }
+/** when a set of tiled meshes is replaced or unmounted: drop them from the distance list and free their instance buffers
+ *  (28 Nov: without this, every rebuild left its meshes in FAR forever, and the heap grew ~2 MB/s in play) */
+function useRelease(meshes: THREE.InstancedMesh[]) {
+  useEffect(() => () => { const gone = new Set<THREE.Object3D>(meshes); for (let i = FAR.length - 1; i >= 0; i--) if (gone.has(FAR[i].m)) FAR.splice(i, 1); meshes.forEach((m) => m.dispose()) }, [meshes])
+}
 const _w = new THREE.Vector3()
 /** hides far-away small-plant tiles (one loop for the whole world) */
 export function DistanceCull() {
@@ -89,7 +94,8 @@ function ScatterInner({ file, count, seed, size }: { file: string; count: number
       mats.push(new THREE.Matrix4().compose(v.set(x, -box.min.y * k, z), q.setFromEuler(e.set(0, r() * 6.28, 0)), sc.set(k, k, k)))
     }
     return tiled(parts, mats, (p) => p.material as THREE.Material, quality.high ? 90 : 55)
-  }, [scene, count, seed, size])
+  }, [scene, count, seed, size[0], size[1]]) // the numbers, not the array: GrassScatter passes a new literal each render
+  useRelease(meshes)
   return <group>{meshes.map((m, i) => <primitive key={i} object={m} />)}</group>
 }
 /** any model, many times, as instanced meshes: one draw call per mesh part (forests, orchards, flower beds) */
@@ -108,6 +114,7 @@ function InstInner({ file, items, tint }: { file: string; items: Spot[]; tint?: 
       if (!tinted.has(mat)) { const c = (mat as THREE.MeshStandardMaterial).clone(); c.color = new THREE.Color(tint); tinted.set(mat, c) }
       return tinted.get(mat)! }, SMALL.test(file) ? (quality.high ? 90 : 55) : 0)
   }, [scene, items, tint])
+  useRelease(meshes)
   return <group>{meshes.map((m, i) => <primitive key={i} object={m} />)}</group>
 }
 export function Instanced(p: { file: string; items: Spot[]; tint?: string }) { return <Suspense fallback={null}><InstInner {...p} /></Suspense> }

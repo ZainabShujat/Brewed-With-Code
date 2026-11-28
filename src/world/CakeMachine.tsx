@@ -38,7 +38,7 @@ export const machine = {
   },
   // click a bulb on a dispenser: only works when the cake is right under it
   drop(at: Station, fn: () => void) {
-    if (this.busy) { sfx.meh(); useCake.setState({ why: { text: "wait, it's still working… ⏳", t: performance.now() } }); return }
+    if (this.busy) { sfx.meh(); useCake.setState({ why: { text: "wait, it's still working…", t: performance.now() } }); return }
     if (Math.abs(this.x - ST[at]) > 0.05) { sfx.meh(); this.nudge = at; this.nudgeT = performance.now(); useCake.setState({ why: { text: 'roll the cake under this one first (◀ ▶)', t: performance.now() } }); return }
     this.run(at, fn)
   },
@@ -56,7 +56,7 @@ if (typeof window !== 'undefined') (window as unknown as { __machine: typeof mac
 
 const DIP = 0.9 // seconds: down, act, up
 // a little 'done' pop after each dispenser finishes (playtest: nobody could tell when a step had finished)
-const DONE: Record<string, string> = { tin: '✓ tin ready', layer: '✓ sponge added', fill: '✓ filling added', frost: '✓ frosted', pipe: '✓ rosettes piped', top: '✓ toppings on · roll it to ⭐' }
+const DONE: Record<string, string> = { tin: '✓tin ready', layer: '✓sponge added', fill: '✓filling added', frost: '✓frosted', pipe: '✓rosettes piped', top: '✓toppings on · roll it to★' }
 // the dispenser labels: what each one DOES, numbered in order
 const LABEL: Record<string, string> = { tin: 'Tin', layer: 'Sponge', fill: 'Filling', frost: 'Frosting', pipe: 'Rosettes', top: 'Toppings' }
 export const STEP_NO: Record<string, number> = { tin: 1, layer: 2, fill: 3, frost: 4, pipe: 5, top: 6 }

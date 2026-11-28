@@ -8,6 +8,7 @@ import { sfx } from '../systems/sound'
 import { TOUCH } from '../systems/CameraRig'
 import { lastFoot } from './ViewBar'
 import { currentAct } from './Interact'
+import { Glyph } from './glyphs'
 
 // A real café: while it's open you're free to walk around. When someone reaches the counter a bell rings and a
 // "Take order" button comes up (or press E); taking it walks you to the right station (bar or cake bench).
@@ -40,7 +41,7 @@ export function TakeOrder() {
   if (atStation || !o || (phase !== 'open' && phase !== 'closing') || currentAct()) return null
   return (
     <button className="takeorder" onClick={takeOrder}>
-      <span className="to-bell">🔔</span>
+      <span className="to-bell"><Glyph e="🔔" /></span>
       <span><b>Take order</b><small>{o.label} · {TOUCH ? 'tap to brew' : 'press E'}</small></span>
     </button>
   )
@@ -54,5 +55,5 @@ export function ServeReturn() {
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 400); return () => clearInterval(id) }, [])
   const atStation = mode === 'pov' || mode === 'cake', s = useShop.getState()
   if (!atStation || frontOrder() || lesson < 2 || s.cup) return null
-  return <button className="stepaway" onClick={() => useGame.getState().setMode(lastFoot)}>🚶 walk around<small>{phase === 'open' ? 'the bell rings when someone comes' : ''}</small></button>
+  return <button className="stepaway" onClick={() => useGame.getState().setMode(lastFoot)}><Glyph e="🚶" /> walk around<small>{phase === 'open' ? 'the bell rings when someone comes' : ''}</small></button>
 }

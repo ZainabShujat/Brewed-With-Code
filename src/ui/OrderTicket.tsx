@@ -5,6 +5,7 @@ import { useDay } from '../systems/day'
 import { useCake } from '../systems/cake'
 import { frontOrder } from './TakeOrder'
 import { TOUCH } from '../systems/CameraRig'
+import { Txt } from './glyphs'
 
 // The pinned order ticket (27 Nov): the front customer's order stays on screen wherever you are (the floor, the
 // kitchen, the cake bench) and ticks itself off as you work, so you never lose track of what you're making.
@@ -48,13 +49,13 @@ export function OrderTicket() {
       </aside>
     )
   }
-  const where = o.cake ? (mode === 'cake' ? '' : mode === 'kitchen' ? 'then 🎂 Cakes' : '🎂 Cakes') : '☕ Coffee'
+  const where = o.cake ? (mode === 'cake' ? '' : mode === 'kitchen' ? 'then 🎂 Cakes' : '🎂 Cakes') : '☕ Coffee' // drawn with glyphs below
   return (
     <aside className={'pinticket m-' + mode} aria-label="current order">
       <div className="pt-h">order</div>
       <div className="pt-name">{o.label}</div>
       <ul>{rows.map((r) => <li key={r.label} className={r.ok ? 'ok' : ''}><i>{r.ok ? '✓' : '○'}</i>{r.label}</li>)}</ul>
-      {where && <div className="pt-go">make it at {where}</div>}
+      {where && <div className="pt-go">make it at <Txt s={where} /></div>}
     </aside>
   )
 }

@@ -4,13 +4,14 @@ import * as THREE from 'three'
 import { useAvatar, type AvatarKind } from '../systems/avatar'
 import { AvatarBody } from '../world/PlayerAvatar'
 import { PAPER_MODELS, MALLOW_MODELS, PAPER_COLOURS, MALLOW_COLOURS } from '../world/folk/specs'
+import { Glyph } from './glyphs'
 
 // Make your own character: Kozie (the notebook from the reels) by default, or any notebook or marshmallow
 // you like, with your own name. Skipping keeps you as Kozie, under your own name.
 const KINDS: { id: AvatarKind; label: string; sub: string }[] = [
-  { id: 'kozie', label: '📖 Kozie', sub: 'the notebook from the reels' },
-  { id: 'paper', label: '📓 Notebook', sub: 'from the east side of town' },
-  { id: 'mallow', label: '🍡 Marshmallow', sub: 'from the west side of town' },
+  { id: 'kozie', label: 'Kozie', sub: 'the notebook from the reels' },
+  { id: 'paper', label: 'Notebook', sub: 'from the east side of town' },
+  { id: 'mallow', label: 'Marshmallow', sub: 'from the west side of town' },
 ]
 
 // the preview turns on its own (a little faster now); drag it to spin it yourself, it carries on from where you let go
@@ -34,7 +35,7 @@ export function Creator({ onDone }: { onDone: () => void }) {
   return (
     <div className="creator" onPointerDown={(e) => e.stopPropagation()}>
       <div className="cr-panel">
-        <div className="cr-h">who are you? ☕</div>{!a.made && <div className="cr-welcome">welcome to your café! make yourself, then Kozie will show you round 📓</div>}
+        <div className="cr-h">who are you? <Glyph e="☕" /></div>{!a.made && <div className="cr-welcome">welcome to your café! make yourself, then Kozie will show you round <Glyph e="📓" /></div>}
         <div className="cr-grid">
           <div className="cr-preview" style={{ touchAction: 'none', cursor: 'grab' }} title="drag to spin" onPointerDown={(e) => { spin.drag = true; spin.last = e.clientX }} onPointerMove={(e) => { if (!spin.drag) return; const dx = e.clientX - spin.last; spin.last = e.clientX; spin.dx += dx; spin.v = dx * 1.2 }}>
             <Canvas camera={{ position: [0, 1.4, 4.2], fov: 35 }} dpr={1}>
@@ -55,13 +56,13 @@ export function Creator({ onDone }: { onDone: () => void }) {
               <div className="cr-chips">{models.map((m, i) => <button key={m} className={a.model === i ? 'on' : ''} onClick={() => a.set({ model: i })}>{m}</button>)}</div>
               <label className="cr-label">colour</label>
               <div className="cr-swatches">{colours.map((c, i) => <button key={c} className={a.colour === i ? 'on' : ''} style={{ background: c }} onClick={() => a.set({ colour: i })} aria-label={`colour ${i + 1}`} />)}</div>
-              <button className="cr-roll" onClick={() => a.set({ faceSeed: Math.floor(Math.random() * 1e6) })}>🎲 a new face</button>
+              <button className="cr-roll" onClick={() => a.set({ faceSeed: Math.floor(Math.random() * 1e6) })}><Glyph e="🎲" /> a new face</button>
             </>}
           </div>
         </div>
         <div className="cr-foot">
           <button className="cr-skip" onClick={() => finish(true)}>skip, I'll be Kozie</button>
-          <button className="cr-go" onClick={() => finish(false)}>let's go{a.name.trim() ? `, ${a.name.trim()}` : ''} ✨</button>
+          <button className="cr-go" onClick={() => finish(false)}>let's go{a.name.trim() ? `, ${a.name.trim()}` : ''} </button>
         </div>
       </div>
     </div>

@@ -17,6 +17,7 @@ import { hourNow } from '../systems/clock'
 import { NiceTree } from './Scenery'
 import { Instanced, type Spot } from './Ground'
 import { Path, paveMat } from './Terrain'
+import { glyphHtml } from '../ui/glyphs'
 
 // The park across the road, walkable since 19 Nov. Two places in one:
 //   · the FOUNTAIN PLAZA by the street: a 14 m grand fountain (a broad octagonal stone basin, three cascading tiers,
@@ -331,7 +332,7 @@ function Hanger({ h, i }: { h: Hang; i: number }) {
     const b = bubble.current; if (!b) return
     setShown(b, bubbleShows(camera, gr.position.x, gr.position.z))
     const k = (clock.elapsedTime + i * 2.7) % 9, txt = k < 2.4 && !route ? SAY[(i + Math.floor(clock.elapsedTime / 9)) % SAY.length] : ''
-    if (b.textContent !== txt) b.textContent = txt; b.style.opacity = txt ? '1' : '0'
+    { const h = glyphHtml(txt); if (b.dataset.h !== h) { b.innerHTML = h; b.dataset.h = h } } b.style.opacity = txt ? '1' : '0'
   })
   return (
     <group ref={g} position={[h.x, h.y, h.z]} rotation={[0, h.face, 0]}>

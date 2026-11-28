@@ -21,6 +21,7 @@ import { Townsperson, seatHip, type Pose } from './folk/Townsperson'
 import { folk, type FolkSpec } from './folk/specs'
 import { ActMarker } from './ActMarker'
 import { FACE_HTML } from '../ui/icons'
+import { glyphHtml, glyphSvg } from '../ui/glyphs'
 
 // reels (embed) keep the old queue look: numbers over heads, everyone leaves after being served
 const EMBED = typeof location !== 'undefined' && location.search.includes('embed') && location.pathname.includes('reel')
@@ -164,7 +165,7 @@ function Body({ c }: { c: Cust }) {
       // a sip now and then, a little chat with whoever's at the table
       if (c.byeT && c.byeT > 0) c.byeT -= dt
       if (c.thankT && c.thankT > 0) c.thankT -= dt
-      if (bubble.current) { const k = (c.sitT + c.id * 3.1) % 14, txt = c.byeT && c.byeT > 0 ? 'Night! See you tomorrow 🌙' : useWind.getState().on && !useWind.getState().done.includes('bye') ? '🌙 say goodnight?' : c.refill === 'ask' ? '☕ a refill, please?' : c.thankT && c.thankT > 0 ? 'thank you! 💛' : k < 2.2 ? SIT_SAY[(c.id + Math.floor(c.sitT / 14)) % SIT_SAY.length] : ''; if (bubble.current.textContent !== txt) { bubble.current.textContent = txt; bubble.current.innerHTML = txt } }
+      if (bubble.current) { const k = (c.sitT + c.id * 3.1) % 14, txt = c.byeT && c.byeT > 0 ? 'Night! See you tomorrow 🌙' : useWind.getState().on && !useWind.getState().done.includes('bye') ? '🌙 say goodnight?' : c.refill === 'ask' ? '☕ a refill, please?' : c.thankT && c.thankT > 0 ? 'thank you! 💛' : k < 2.2 ? SIT_SAY[(c.id + Math.floor(c.sitT / 14)) % SIT_SAY.length] : ''; const h = glyphHtml(txt); if (bubble.current.dataset.h !== h) { bubble.current.innerHTML = h; bubble.current.dataset.h = h } }
       return
     }
     if (seatLift.current) seatLift.current.position.y = 0
@@ -187,7 +188,7 @@ function Body({ c }: { c: Cust }) {
       const html = show && calm ? `${FACE_HTML.happy} ${o.label}` : show ? `${mood} ${o.label}<i style="width:${Math.max(0, c.patience) * 100}%;background:${c.patience > 0.6 ? '#6ee0a0' : c.patience > 0.3 ? '#ffcf5c' : '#ff6b81'}"></i>` : ''
       if (bubble.current.dataset.h !== html) { bubble.current.innerHTML = html; bubble.current.dataset.h = html }
     }
-    if (tag.current) { tag.current.textContent = idx >= 0 ? (c.hurry ? '⚡' : '') + String(idx + 1) : ''; tag.current.style.opacity = EMBED && idx >= 0 ? '1' : '0' }
+    if (tag.current) { { const h = idx >= 0 ? (c.hurry ? glyphSvg('bolt') : '') + String(idx + 1) : ''; if (tag.current.dataset.h !== h) { tag.current.innerHTML = h; tag.current.dataset.h = h } }; tag.current.style.opacity = EMBED && idx >= 0 ? '1' : '0' }
   })
   useEffect(() => registerTalker(`cust${c.id}`, { get x() { return c.pos.x }, get z() { return c.pos.z }, get kind() { return c.spec.kind === 'mallow' ? 'mallow' : 'paper' }, chatty: () => c.phase === 'sit' || c.phase === 'line' } as never), [c])
   const [, setVer] = useState(c.ver)

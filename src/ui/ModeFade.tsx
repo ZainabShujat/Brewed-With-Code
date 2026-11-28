@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGame } from '../systems/store'
+import { Glyph } from './glyphs'
 
 // A short cozy loading card while switching views (Outside / Dollhouse / Walk / Barista / Cakes): it covers the
 // camera cut and the first heavy frames of the new view, then fades away.
@@ -16,5 +17,5 @@ export function ModeFade() {
     const t = setTimeout(() => setShow(null), 550) // (a timer, not rAF: rAF never fires in a hidden tab, and the card would stick)
     return () => clearTimeout(t)
   }, [mode])
-  return <div className={'modefade' + (show !== null ? ' on' : '')}><div className="mf-cup">☕</div><div className="mf-name">{show}</div></div>
+  return <div className={'modefade' + (show !== null ? ' on' : '')}><div className="mf-cup"><Glyph e="☕" /></div><div className="mf-name">{show}</div></div>
 }

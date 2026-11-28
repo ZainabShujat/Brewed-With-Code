@@ -63,7 +63,7 @@ export function FullscreenButton() {
         toggleFullscreen()
       }}
     >
-      {fs ? '🗗' : '⛶'}
+      <svg viewBox="0 0 32 32" width="1.2em" height="1.2em" aria-hidden="true"><path d={fs ? 'M12 5 v7 h-7 M20 5 v7 h7 M12 27 v-7 h-7 M20 27 v-7 h7' : 'M5 12 v-7 h7 M27 12 v-7 h-7 M5 20 v7 h7 M27 20 v7 h-7'} fill="none" stroke="currentColor" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" /></svg>
     </button>
   )
 }

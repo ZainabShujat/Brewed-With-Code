@@ -32,7 +32,7 @@ export function currentAct(): Act | null {
   if (near(0, 12.2, 2.8) || near(0, 19.2, 3)) { const a = signAct(); if (a) return a } // inside the door, or outside it
   if (d.phase === 'open' || d.phase === 'closing') {
     const g2 = cafe.pool.find((c) => c.phase === 'sit' && c.refill === 'ask' && near(c.pos.x, c.pos.z, 2.4))
-    if (g2) return { label: 'top up their coffee ☕', at: [g2.pos.x, g2.pos.z], run: () => { g2.refill = 'done'; g2.thankT = 3; tip(2); sfx.tap() } }
+    if (g2) return { label: 'top up their coffee', at: [g2.pos.x, g2.pos.z], run: () => { g2.refill = 'done'; g2.thankT = 3; tip(2); sfx.tap() } }
   }
   // winding down: say goodnight comes before the cups (it's the reason you're walking round), the rest after
   const w = windAct(); if (w && w.label === 'say goodnight') return w

@@ -6,6 +6,7 @@ import { INGREDIENTS } from '../data/ingredients'
 import { TOUCH } from '../systems/CameraRig'
 import { SPONGE_COL } from '../systems/cake'
 import { IngIcon, Whisk, Bowl, Back } from './icons'
+import { Glyph } from './glyphs'
 
 // The kitchen's panel: which batter you're making, what's in the bowl, what's on the shelf for the cake bench.
 // The work itself happens in the room (tap the ingredients, hold the whisk). Desktop: a small card.
@@ -37,7 +38,7 @@ export function KitchenHud() {
           <div className={`kh-row stir ${k.bowl.stir >= 1 ? 'done' : ''}`} title="stir"><Whisk size={TOUCH ? 22 : 20} />{!TOUCH && <span className="kh-n">stir</span>}
             <span className="kh-bar"><b style={{ width: `${Math.round(k.bowl.stir * 100)}%` }} /></span></div>
           {/* 21 Nov: the last step, pour the batter into its tub on the side shelf */}
-          <div className={`kh-row pourout ${k.out ? 'done' : ''}`} title="pour into the tub" role="button" onClick={() => useKitchen.getState().pourOut()} style={{ opacity: k.bowl.stir >= 1 || k.out ? 1 : 0.45, cursor: k.bowl.stir >= 1 ? 'pointer' : undefined }}><span style={{ fontSize: TOUCH ? 18 : 16, width: TOUCH ? 22 : 20, textAlign: 'center' }}>🥣</span>{!TOUCH && <span className="kh-n">pour into tub</span>}
+          <div className={`kh-row pourout ${k.out ? 'done' : ''}`} title="pour into the tub" role="button" onClick={() => useKitchen.getState().pourOut()} style={{ opacity: k.bowl.stir >= 1 || k.out ? 1 : 0.45, cursor: k.bowl.stir >= 1 ? 'pointer' : undefined }}><span style={{ fontSize: TOUCH ? 18 : 16, width: TOUCH ? 22 : 20, textAlign: 'center' }}><Glyph e="🥣" /></span>{!TOUCH && <span className="kh-n">pour into tub</span>}
             <span className="kh-pips">{k.out ? '✓' : k.bowl.stir >= 1 ? 'tap it!' : ''}</span></div>
         </div>}
         {!TOUCH && (useLearned.getState().done.kitchen < 1 || msg) && <div className="kh-tip">{hint}</div>}

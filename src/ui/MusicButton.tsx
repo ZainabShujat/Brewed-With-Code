@@ -2,6 +2,7 @@ import type React from 'react'
 import { useEffect, useState } from 'react'
 import { useMusic, TRACKS } from '../systems/music'
 import { Note, NoteOff } from './icons'
+import { Glyph } from './glyphs'
 
 // 🎵 in the corner: café radio. Pick a track or shuffle, volume, on/off.
 export function MusicButton() {
@@ -23,9 +24,9 @@ export function MusicButton() {
       {open && (
         <div className="musicpanel" onPointerDown={stop} onClick={stop}>
           <div className="mp-h">Café radio {m.on && now ? <span>· now playing {now}</span> : null}</div>
-          <button className={'mp-row' + (m.track === 'shuffle' ? ' on' : '')} onClick={() => m.setTrack('shuffle')}>🔀 Shuffle all</button>
+          <button className={'mp-row' + (m.track === 'shuffle' ? ' on' : '')} onClick={() => m.setTrack('shuffle')}><Glyph e="🔀" /> Shuffle all</button>
           {TRACKS.map((t) => <button key={t.id} className={'mp-row' + (m.track === t.id ? ' on' : '')} onClick={() => m.setTrack(t.id)}>{m.playing === t.id && m.on ? '▶ ' : ''}{t.title}</button>)}
-          <label className="mp-vol">🔉 <input type="range" min={0} max={1} step={0.05} value={m.volume} onChange={(e) => m.setVolume(Number(e.target.value))} /></label>
+          <label className="mp-vol"><Glyph e="🔉" /> <input type="range" min={0} max={1} step={0.05} value={m.volume} onChange={(e) => m.setVolume(Number(e.target.value))} /></label>
           <button className="mp-row off" onClick={() => m.toggle()}>{m.on ? 'Turn music off' : 'Turn music on'}</button>
           <div className="mp-cr">Music by Kevin MacLeod (incompetech.com), CC BY 4.0</div>
         </div>

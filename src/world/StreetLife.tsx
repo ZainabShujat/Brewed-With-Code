@@ -10,6 +10,7 @@ import { seatHip } from './folk/Townsperson'
 import { hourNow } from '../systems/clock'
 import { registerTalker, folkSpots } from '../systems/murmur'
 import { CART, BUS_STOP } from './streetLayout'
+import { glyphHtml } from '../ui/glyphs'
 
 // Street life: townsfolk out and about. Marshmallows come from the WEST end of the street, notebooks from the EAST
 // (that's where they live), window-shop, cross at the zebra, stop to chat in pairs, then head home. Busier at
@@ -97,7 +98,7 @@ function WalkerBody({ w, i, all, r }: { w: Walker; i: number; all: Walker[]; r: 
     }
     el.position.copy(w.pos); el.position.y = w.pose === 'sit' ? 0.72 - seatHip(w.spec) * SCALE : 0 // on the bench seat
     let df = w.facing - el.rotation.y; df = Math.atan2(Math.sin(df), Math.cos(df)); el.rotation.y += df * 0.2
-    if (bubble.current) { const show = w.sayT > 0 && w.sayT < 1.6; const txt = show ? w.say : ''; if (bubble.current.textContent !== txt) bubble.current.textContent = txt; bubble.current.style.opacity = show ? '1' : '0' }
+    if (bubble.current) { const show = w.sayT > 0 && w.sayT < 1.6; const txt = show ? w.say : ''; { const h = glyphHtml(txt); if (bubble.current.dataset.h !== h) { bubble.current.innerHTML = h; bubble.current.dataset.h = h } } bubble.current.style.opacity = show ? '1' : '0' }
   })
   return (
     <group ref={g}>

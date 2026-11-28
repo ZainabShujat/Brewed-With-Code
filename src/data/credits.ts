@@ -9,5 +9,10 @@ export const CREDITS: { what: string; title: string; author: string; license: st
   { what: 'syrup bottles', title: 'Coffee Syrup', author: 'oparaskos', license: 'CC BY 4.0', url: 'https://sketchfab.com/3d-models/e317dd0031794072a86e1e9fb7fb0f3d' },
   { what: 'coffee grinder', title: 'Coffee Grinder', author: 'jeandiz', license: 'CC BY 4.0', url: 'https://sketchfab.com/3d-models/bcdd3c1ba9a04ec1b18b334fabe03190' },
   { what: 'cafe tables', title: 'Table for cafes and bars', author: 'Andy.Honor', license: 'CC BY 4.0', url: 'https://sketchfab.com/3d-models/b405587c16bf4851921f0620c4c98998' },
+  { what: 'milk pitcher', title: 'Barista Equipment - Milk Pitcher', author: 'xpehik', license: 'CC BY 4.0', url: 'https://sketchfab.com/3d-models/ced53d1872b04e2b979c302eeef0fa09' },
+  { what: 'bakery interior and baked goods', title: 'Tiny Treats: Bakery Interior, Baked Goods', author: 'Isa Lousberg', license: 'CC0', url: 'https://www.isalousberg.com' },
+  { what: 'trees, bushes, flowers, grass', title: 'Stylized Nature MegaKit', author: 'Quaternius', license: 'CC0', url: 'https://quaternius.com/packs/stylizednaturemegakit.html' },
+  { what: 'town houses', title: 'City Kit (Suburban)', author: 'Kenney', license: 'CC0', url: 'https://kenney.nl/assets/city-kit-suburban' },
+  { what: 'floor, wall and fabric textures', title: 'Poly Haven textures', author: 'Poly Haven artists', license: 'CC0', url: 'https://polyhaven.com/textures' },
   { what: 'cake stand', title: 'Cake Stand', author: 'Sam_H', license: 'CC BY 4.0', url: 'https://sketchfab.com/3d-models/e76b28d5fcd348aa8837c98349582b52' },
 ]

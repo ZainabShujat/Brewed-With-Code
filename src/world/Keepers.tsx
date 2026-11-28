@@ -5,6 +5,7 @@ import { Html } from '@react-three/drei'
 import { KEEPERS } from '../data/shopkeepers'
 import { SHOPS, keeperSpot, shopDoor, type Shop } from './streetLayout'
 import { Townsperson } from './folk/Townsperson'
+import { Txt } from '../ui/glyphs'
 
 // The six shopkeepers: behind the counter in the four ingredient shops, out by the door at the bookshop and the
 // florist. A touch bigger than everyone else, with their name over their head. Walk up and press T to chat.
@@ -19,7 +20,7 @@ export const KEEPER_SHOPS = SHOPS.filter((s) => KEEPERS[s.kind])
 function KeeperTag({ x, z, text }: { x: number; z: number; text: string }) {
   const ref = useRef<HTMLDivElement>(null)
   useFrame(({ camera }) => setShown(ref.current, bubbleShows(camera, x, z)))
-  return <Html zIndexRange={[19, 0]} position={[0, 4.4, 0]} center distanceFactor={14}><div ref={ref} className="nametag keeper">{text}</div></Html>
+  return <Html zIndexRange={[19, 0]} position={[0, 4.4, 0]} center distanceFactor={14}><div ref={ref} className="nametag keeper"><Txt s={text} /></div></Html>
 }
 export function Keepers() {
   return (

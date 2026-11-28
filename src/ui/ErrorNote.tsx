@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Glyph } from './glyphs'
 
 // The on-screen error note (27 Nov): when something went wrong but the café kept running (a model skipped, a promise
 // failed), a small chip appears in the corner. Tapping it shows what happened, so a player (or Zainab testing on her
@@ -11,12 +12,12 @@ export function ErrorNote() {
   const errs = ((window as Win).__errors || []).slice(-8)
   return (
     <div className={'errnote' + (open ? ' open' : '')}>
-      <button onClick={() => setOpen(!open)} aria-label="what went wrong">⚠ {n} hiccup{n > 1 ? 's' : ''}</button>
+      <button onClick={() => setOpen(!open)} aria-label="what went wrong"><Glyph e="⚠" /> {n} hiccup{n > 1 ? 's' : ''}</button>
       {open && <div className="en-list">
         <b>The café kept going, but these went wrong:</b>
         {errs.map((e, i) => <code key={i}>{e.slice(0, 220)}</code>)}
         <small>{navigator.userAgent.slice(0, 120)}</small>
-        <small>Screenshot this and send it over 💌</small>
+        <small>Screenshot this and send it over <Glyph e="💌" /></small>
       </div>}
     </div>
   )

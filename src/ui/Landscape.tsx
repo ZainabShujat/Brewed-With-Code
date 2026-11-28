@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { enterFullscreen, autoFullscreen } from './FullscreenButton'
+import { Glyph } from './glyphs'
 
 // Phones play sideways, like any mobile game: on tap we go fullscreen and lock to landscape
 // (Android Chrome allows this; iPhone Safari doesn't, so a portrait phone gets a "turn your phone" card).
@@ -35,17 +36,17 @@ export function Landscape() {
   // portrait phone: rather than "turn your phone", invite them to INSTALL it: the app opens full-screen and sideways
   // on its own (manifest: standalone + landscape). Already installed → just the turn-sideways hint.
   if (standalone()) return (
-    <div className="rotate"><div className="rot-phone">📱</div><b>Turn your phone sideways</b><span>Brewed With Code plays in landscape</span></div>
+    <div className="rotate"><div className="rot-phone"><Glyph e="📱" /></div><b>Turn your phone sideways</b><span>Brewed With Code plays in landscape</span></div>
   )
   return (
     <div className="rotate install">
       <img className="rot-board" src="./title-board.webp" alt="Brewed With Code" />
-      <b>Install it as an app ☕</b>
+      <b>Install it as an app <Glyph e="☕" /></b>
       <span>It opens full-screen and sideways, like a real game, right from your home screen.</span>
       {canInstall && deferred
-        ? <button className="rot-btn" onClick={async (e) => { e.stopPropagation(); const d = deferred; if (!d) return; await d.prompt(); deferred = null; setCanInstall(false) }}>📲 Install app</button>
+        ? <button className="rot-btn" onClick={async (e) => { e.stopPropagation(); const d = deferred; if (!d) return; await d.prompt(); deferred = null; setCanInstall(false) }}><Glyph e="📲" /> Install app</button>
         : <div className="rot-steps">{iOS()
-            ? <>tap <b>Share</b> <span className="ico">⬆️</span> then <b>Add to Home Screen</b></>
+            ? <>tap <b>Share</b> <span className="ico"><Glyph e="⬆️" /></span> then <b>Add to Home Screen</b></>
             : <>tap the <b>⋮</b> menu (top right) then <b>Install app</b> or <b>Add to Home screen</b></>}</div>}
       <button className="rot-skip" onClick={(e) => { e.stopPropagation(); enterFullscreen() }}>or turn your phone sideways to play here</button>
     </div>

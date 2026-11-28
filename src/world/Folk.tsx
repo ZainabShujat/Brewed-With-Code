@@ -17,7 +17,7 @@ export type FolkKind = 'paper' | 'mallow' | 'origami' | 'human'
 export type FolkState = 'walk' | 'wait' | 'sit'
 const KINDS: FolkKind[] = ['paper', 'mallow', 'origami', 'human']
 const STATES: FolkState[] = ['walk', 'wait', 'sit']
-const LABEL: Record<FolkKind, string> = { paper: '📓 paper folk', mallow: '🍡 marshmallow', origami: '🦋 origami', human: '🧑 human (polished)' }
+const LABEL: Record<FolkKind, string> = { paper: 'paper folk', mallow: 'marshmallow', origami: 'origami', human: 'human (polished)' }
 
 // ── shared bits ──
 const ink = mat('#2a1830', { rough: 0.6 }), blush = mat('#ff9db5', { rough: 0.8 }), white = mat('#ffffff', { rough: 0.4 })

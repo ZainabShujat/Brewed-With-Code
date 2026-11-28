@@ -15,6 +15,7 @@ import { currentMode } from '../systems/modes'
 import { DailyReport } from './DailyReport'
 import { Money } from './Money'
 import { Star } from './icons'
+import { Glyph } from './glyphs'
 
 // Top-centre day clock while the café is open, the "open for the day" button, and the results card.
 export function DayHud() {
@@ -34,9 +35,9 @@ export function DayHud() {
         <span className="daybank"><Money v={d.bank} /> saved · <Star size={15} /> {d.stars}</span>
       </div>
       {false && navDone && !nearDoor && <div className="dayhint">
-        🪧 the café is closed · {TOUCH ? 'walk to door & tap sign to OPEN' : <span>walk to the door and press <b>E</b> to flip the sign to OPEN</span>}
+        <Glyph e="🪧" /> the café is closed · {TOUCH ? 'walk to door & tap sign to OPEN' : <span>walk to the door and press <b>E</b> to flip the sign to OPEN</span>}
       </div>}
-      {!onFoot(mode) && <button className="brew-go daygo-btn" onClick={() => { const g = useGame.getState(); g.setMode('walk'); Object.assign(g.player, { x: 0, z: 10.4, facing: 0 }) }}>🚪 go to the door</button>}
+      {!onFoot(mode) && <button className="brew-go daygo-btn" onClick={() => { const g = useGame.getState(); g.setMode('walk'); Object.assign(g.player, { x: 0, z: 10.4, facing: 0 }) }}><Glyph e="🚪" /> go to the door</button>}
     </div>
   )
 
@@ -51,7 +52,7 @@ export function DayHud() {
           {rec.mode === 'classic' ? <div className="stars">{'★'.repeat(stars)}{'☆'.repeat(3 - stars)}</div> : <div className="dr-sub">Here's how today went.</div>}
           <DailyReport r={rec} />
           <div className="bank">Saved so far: {kozens(d.bank)} · best day {kozens(d.best)}</div>
-          <div className="dr-btns"><button className="brew-go wd-btn" onClick={() => { windDown(); sfx.tap() }}>🌙 Wind down</button><button className="brew-go" onClick={() => { d.next(); sfx.tap() }}>Next day →</button></div>
+          <div className="dr-btns"><button className="brew-go wd-btn" onClick={() => { windDown(); sfx.tap() }}><Glyph e="🌙" /> Wind down</button><button className="brew-go" onClick={() => { d.next(); sfx.tap() }}>Next day →</button></div>
         </div>
       </div>
     )

@@ -27,7 +27,9 @@ import type { Difficulty } from '../systems/modes'
 import { Comic } from './opening/Comic'
 import { STORY_SEEN_KEY, type ComicId } from './opening/comics'
 import { introSeen, markIntroSeen } from './opening/store'
+import { Credits } from './Credits'
 import { currentMode } from '../systems/modes'
+import { Glyph } from './glyphs'
 
 // ── The game's front end: title screen → main menu → play, with a pause menu (Esc) ──────────
 export type Screen = 'title' | 'main' | 'howto' | 'settings' | 'credits' | 'playing' | 'paused' | 'creator' | 'newgame' | 'load' | 'journal' | 'modes'
@@ -155,9 +157,9 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           <div className="row">
             <button onClick={() => setScreen('creator')}>Your character</button>
             <button onClick={() => setScreen('howto')}>How to play</button>
-            <button data-act="journal" onClick={() => setScreen('journal')}>📔 Café Journal</button>
-            <button data-act="book" onClick={() => useBook.getState().show()}>📖 Recipe Book</button>
-            <button data-act="todaymenu" onClick={() => useTodayMenu.getState().ask(() => {})}>🗒 Today's Menu</button>
+            <button data-act="journal" onClick={() => setScreen('journal')}><Glyph e="" /> Café Journal</button>
+            <button data-act="book" onClick={() => useBook.getState().show()}><Glyph e="" /> Recipe Book</button>
+            <button data-act="todaymenu" onClick={() => useTodayMenu.getState().ask(() => {})}><Glyph e="" /> Today's Menu</button>
             <button onClick={() => setScreen('settings')}>Settings</button>
             <button onClick={() => { useShop.getState().openShop(false); setScreen('main') }}>Main menu</button>
             <button onClick={() => { useShop.getState().openShop(false); setMode('exterior'); setScreen('title') }}>Title screen</button>
@@ -181,6 +183,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           </label>
           <label>Music <button className={musicOn ? 'on' : ''} onClick={() => { if (!musicOn) useMusic.getState().toggle() }}>On</button><button className={!musicOn ? 'on' : ''} onClick={() => { if (musicOn) useMusic.getState().toggle() }}>Muted</button> <small>(or press M)</small></label>
           <label>Opening story <button onClick={() => setComic({ id: 'prologue', then: () => setComic(null) })}>Replay the opening story</button></label>
+          <label>Credits <Credits label="Artists and licences" className="" /></label>
           <label>Station tips <button onClick={() => { useLearned.getState().reset(); useGuide.setState({ on: true }) }}>Show station tips again</button></label>
           <button onClick={() => setScreen(mode === 'exterior' ? 'main' : 'paused')}>Back</button>
         </div>

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { view, setSens } from '../systems/CameraRig'
+import { Glyph } from './glyphs'
 
 // Controls, folded away: a small 🎮 chip in the corner. Click it for the full list + mouse sensitivity.
 // (Kozie's tour teaches the basics, so this is only for when you forget.)
@@ -9,7 +10,7 @@ export function LookHint({ mode }: { mode: string }) {
     : mode === 'walk' || mode === 'fp' ? ['drag or ← →: look around', 'W A S D: walk · Shift: run', 'E: do things (open up, take orders…)', '1 / 2 / 3: views', 'in a shop: T to chat, F to buy']
     : mode === 'pov' ? ['drag tools onto your glass', 'hold the machine / milk / wand', 'scroll: zoom · hold ↑: look up']
     : mode === 'cake' ? ['hold right-click + move: look'] : ['scroll: zoom']
-  if (!open) return <button className="lookchip" onClick={() => setOpen(true)} title="controls">🎮</button>
+  if (!open) return <button className="lookchip" onClick={() => setOpen(true)} title="controls"><Glyph e="🎮" /></button>
   return (
     <div className="lookhint" onClick={(e) => { if ((e.target as HTMLElement).tagName !== 'INPUT') setOpen(false) }}>
       {how.map((h) => <div key={h}>{h}</div>)}

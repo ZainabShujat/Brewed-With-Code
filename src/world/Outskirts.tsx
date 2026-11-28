@@ -12,6 +12,7 @@ import { Townsperson, seatHip } from './folk/Townsperson'
 import { Instanced, type Spot } from './Ground'
 import { registerTalker } from '../systems/murmur'
 import { hourNow } from '../systems/clock'
+import { glyphHtml } from '../ui/glyphs'
 
 // Beyond the market's walls. At each end of the main street the road carries on through the gate, out to an
 // outer road that runs along the wall (cars and a little bus drive it), you cross at a zebra, and an arch welcomes
@@ -115,7 +116,7 @@ const PSAY = ['this is the life 🧺', 'pass the sandwiches?', 'the café latte 
 function PicnicFolk({ spec, x, z, lx, face, i }: { spec: ReturnType<typeof folk>; x: number; z: number; lx: number; face: number; i: number }) {
   const b = useRef<HTMLDivElement>(null)
   useEffect(() => registerTalker(`picnic${i}`, { x: x + lx, z, kind: spec.kind === 'mallow' ? 'mallow' : 'paper', chatty: () => { const t = hourNow(); return t > 8 && t < 20 } }), [x, z, lx, spec, i])
-  useFrame(({ clock, camera }) => { const el = b.current; if (!el) return; setShown(el, bubbleShows(camera, x + lx, z)); const k = (clock.elapsedTime + i * 3.3) % 10, t = k < 2.4 ? PSAY[(i + Math.floor(clock.elapsedTime / 10)) % PSAY.length] : ''; if (el.textContent !== t) el.textContent = t; el.style.opacity = t ? '1' : '0' })
+  useFrame(({ clock, camera }) => { const el = b.current; if (!el) return; setShown(el, bubbleShows(camera, x + lx, z)); const k = (clock.elapsedTime + i * 3.3) % 10, t = k < 2.4 ? PSAY[(i + Math.floor(clock.elapsedTime / 10)) % PSAY.length] : ''; { const h = glyphHtml(t); if (el.dataset.h !== h) { el.innerHTML = h; el.dataset.h = h } } el.style.opacity = t ? '1' : '0' })
   return (
     <group position={[lx, -seatHip(spec) * 1.95 + 0.3, 0]} rotation={[0, face, 0]}>
       <group scale={1.95}><Townsperson spec={spec} pose="sit" phase={i} /></group>

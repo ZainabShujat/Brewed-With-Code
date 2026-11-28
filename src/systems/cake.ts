@@ -92,22 +92,22 @@ export const useCake = create<CakeState>((set, get) => ({
   setTin: (tin) => { const c = get().cake; if (c.layers.length) return; set({ cake: { ...c, tin }, t: { ...get().t, tin: now() } }) },
   // a sponge can only go on bare cake or on a filling (fillings sit *between* layers)
   addLayer: (s) => { const c = get().cake
-    if (c.tin === 'none') return no(set, 'pick a tin first ⚪')
+    if (c.tin === 'none') return no(set, 'pick a tin first')
     if (c.frosting !== 'none') return no(set, "it's frosted: no more sponge on top")
     if (c.layers.length >= 4) return no(set, "that's the tallest cake the machine makes (4 tiers)")
     if (c.layers.length > c.fillings.length) return no(set, 'add a filling before the next sponge')
     // the batter comes from the kitchen (flour, sugar, eggs, butter were used there): pour one layer's worth
-    if (!useKitchen.getState().takeLayer(s)) return no(set, `no ${s} batter: make a bowl in the kitchen 🥣`)
+    if (!useKitchen.getState().takeLayer(s)) return no(set, `no ${s} batter: make a bowl in the kitchen`)
     set({ cake: { ...c, layers: [...c.layers, s] }, t: { ...get().t, [`L${c.layers.length}`]: now() } }) },
   addFilling: (f) => { const c = get().cake
-    if (!c.layers.length) return no(set, 'add a sponge first 🍰')
+    if (!c.layers.length) return no(set, 'add a sponge first')
     if (c.frosting !== 'none') return no(set, "it's frosted already")
     if (c.fillings.length >= c.layers.length) return no(set, 'add a sponge on top of that filling (or frost it)')
     if (!use([USE.filling[f]])) return
     set({ cake: { ...c, fillings: [...c.fillings, f] }, t: { ...get().t, [`F${c.fillings.length}`]: now() } }) },
   frost: (f) => { const c = get().cake
-    if (!c.layers.length) return no(set, 'add a sponge first 🍰')
-    if (c.frosting !== 'none') return no(set, 'already frosted ✨')
+    if (!c.layers.length) return no(set, 'add a sponge first')
+    if (c.frosting !== 'none') return no(set, 'already frosted')
     if (!use([['sugar', USE.frosting.sugar], ['butter', USE.frosting.butter]])) return
     set({ cake: { ...c, frosting: f }, t: { ...get().t, frost: now() } }) },
   pipe: (p) => { const c = get().cake

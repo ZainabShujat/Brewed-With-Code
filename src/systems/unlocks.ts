@@ -26,5 +26,5 @@ export function isOpen(id: string) {
 export function whyClosed(id: string) {
   const a = AREAS.find((x) => x.id === id); if (!a) return ''
   const r = a.rule
-  return r.kind === 'day' ? `opens on day ${r.day}` : r.kind === 'discover' ? 'find the way in…' : r.kind === 'story' ? 'opens later in the story' : 'opening in a future update 🏗️'
+  return r.kind === 'day' ? `opens on day ${r.day}` : r.kind === 'discover' ? 'find the way in…' : r.kind === 'story' ? 'opens later in the story' : 'opening in a future update'
 }

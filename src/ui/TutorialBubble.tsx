@@ -10,14 +10,14 @@ import { useShop } from '../systems/shop'
 // of the screen. Each line follows nextStep(), the same logic that moves the glowing arrow on the counter.
 const LINES: Record<number, Partial<Record<Step, string>>> = {
   0: {
-    wait: "Hi, I'm Kozie! Your very first customer is coming. Let's make it together ☕",
+    wait: "Hi, I'm Kozie! Your very first customer is coming. Let's make it together",
     glass: 'They want a SMALL espresso. Drag a small glass from shelf ① onto the glowing mat.',
     pull: 'Now press and HOLD the espresso machine ②. Keep holding… and LET GO when the ring turns green!',
     pourShot: 'Lovely shot! Drag the shot glass onto your glass.',
-    serve: "That's an espresso! Drag your glass to the pass ⑥ 🔔",
+    serve: "That's an espresso! Drag your glass to the pass ⑥",
   },
   1: {
-    wait: 'You made your first drink! 🎉 Next customer wants a latte: milk time.',
+    wait: 'You made your first drink! Next customer wants a latte: milk time.',
     glass: 'A MEDIUM glass this time. Drag it onto the mat.',
     pull: 'One shot again: HOLD the machine, LET GO when the ring goes green.',
     pourShot: 'Pour the shot into your glass.',
@@ -25,7 +25,7 @@ const LINES: Record<number, Partial<Record<Step, string>>> = {
     pitcherToWand: 'Step 2: DRAG the milk jug under the steam wand.',
     steam: 'Step 3: HOLD the purple steam knob. LET GO when the ring turns green!',
     pourMilk: 'Silky! Step 4: DRAG the pitcher over your glass and keep holding to pour.',
-    serve: 'A real latte! Off to the pass ⑥ 🔔',
+    serve: 'A real latte! Off to the pass ⑥',
   },
 }
 
@@ -54,7 +54,7 @@ export function TutorialBubble() {
   // a goodbye line for a few seconds after the last lesson
   useEffect(() => { if (lesson === 2 && t) { setBye(true); const id = setTimeout(() => setBye(false), 5000); return () => clearTimeout(id) } }, [lesson, t])
   if (lesson >= 2 && !bye) return null
-  const text = lesson >= 2 ? "You're a barista now! ✨ The glowing arrows stay on whenever you need them."
+  const text = lesson >= 2 ? "You're a barista now! The glowing arrows stay on whenever you need them."
     : pouring ? 'Keep holding… let go when it looks right!'
     : LINES[lesson][step] ?? nextStep().text
   return (

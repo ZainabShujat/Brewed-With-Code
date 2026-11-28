@@ -5,6 +5,7 @@ import { useKitchen } from '../systems/kitchen'
 import { TOUCH } from '../systems/CameraRig'
 import { frontOrder } from './TakeOrder'
 import { lastFoot } from './ViewBar'
+import { Glyph } from './glyphs'
 
 // Station tabs (borrowed from flat café games, 27 Nov): one tap jumps between the café floor, the coffee bar, the
 // kitchen and the cake bench, so the day never stalls while you walk. Walking stays for exploring.
@@ -39,7 +40,7 @@ export function StationTabs() {
     <nav className={'stationtabs' + (TOUCH ? ' touch' : '')} aria-label="stations">
       {TABS.map((t) => (
         <button key={t.id} className={(on(t) ? 'on' : '') + (waiting[t.id] && !on(t) ? ' wait' : '')} onClick={() => go(t)} aria-current={on(t) ? 'page' : undefined}>
-          <span className="st-i">{t.icon}</span>{!TOUCH && <span className="st-l">{t.label}</span>}{!TOUCH && <kbd>{t.key}</kbd>}
+          <span className="st-i"><Glyph e={t.icon} /></span>{!TOUCH && <span className="st-l">{t.label}</span>}{!TOUCH && <kbd>{t.key}</kbd>}
           {waiting[t.id] && !on(t) && <i className="st-dot" />}
         </button>
       ))}

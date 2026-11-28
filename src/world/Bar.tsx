@@ -457,7 +457,7 @@ export function Bar() {
         onStart={() => { pullT0 = performance.now(); useShop.setState({ pulling: true, hint: '' }) }}
         onEnd={() => { useShop.setState({ pulling: false }); judgeShot()
           // a quick tap pulls nothing you can see: say so (reviews: people didn't get the espresso machine)
-          if (performance.now() - pullT0 < 450 && s().shotGlass < 8) useShop.setState({ hint: '👆 Hold it down! Keep pressing the machine until the ring turns green ☕', cheer: { text: 'keep holding! 👆', t: performance.now() / 1000, good: false } }) }}
+          if (performance.now() - pullT0 < 450 && s().shotGlass < 8) useShop.setState({ hint: 'Hold it down! Keep pressing the machine until the ring turns green', cheer: { text: 'keep holding!', t: performance.now() / 1000, good: false } }) }}
         onHold={(dt) => s().pullTick(dt)} />
       <SteamWand />
       {/* the shot glass: fills under the machine, then is poured into your glass */}
@@ -473,7 +473,7 @@ export function Bar() {
       {/* flavour syrups on the back row (Sketchfab, CC BY: oparaskos) */}
       {BAR.syrups.map((x, i) => <Model key={x} name="sf:syrup" fit={0.36} pos={[x, TOP - 0.06, RZ + 0.05]} rot={[0, i * 0.8, 0]} />)}
       {/* service bell */}
-      <Grab id="bell" tip="the pass: put your glass here to serve 🔔" pos={BAR.pass} size={[0.3, 0.2, 0.3]} onClick={() => s().serve()}>
+      <Grab id="bell" tip="the pass: put your glass here to serve" pos={BAR.pass} size={[0.3, 0.2, 0.3]} onClick={() => s().serve()}>
         <mesh position={[0, -0.03, 0]} material={mat(C.plum)}><cylinderGeometry args={[0.1, 0.11, 0.03, 16]} /></mesh>
         <mesh position={[0, 0.01, 0]} material={mat(C.butter, { rough: 0.25 })}><sphereGeometry args={[0.08, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
       </Grab>
@@ -484,7 +484,7 @@ export function Bar() {
       <DropTarget id="pass" pos={[BAR.pass[0], TOP + 0.01, BAR.pass[2]]} r={0.3} />
       {/* your cup on a saucer, front and centre */}
       <mesh position={[CUP_AT[0], TOP + 0.005, CUP_AT[2]]} material={mat(C.cream)}><cylinderGeometry args={[0.17, 0.15, 0.02, 28]} /></mesh>
-      <Grab id="glass" tip="your glass: pick it up, put it on the pass (🔔) to serve" pos={CUP_AT} size={[0.4, 0.72, 0.4]} disabled={!hasCup} drops={{ pass: () => s().serve() }}>
+      <Grab id="glass" tip="your glass: pick it up, put it on the pass (the bell) to serve" pos={CUP_AT} size={[0.4, 0.72, 0.4]} disabled={!hasCup} drops={{ pass: () => s().serve() }}>
         <Cup /><Warmup />
       </Grab>
       <HandPour />
@@ -642,9 +642,9 @@ let pullT0 = 0
 // ── the guide: a bouncing arrow over the one thing to do next, a glowing ring where it goes, and a big label
 //    saying what to DO with it (press & hold / drag), so nobody has to guess (19 Nov review) ──
 const ACTION: Partial<Record<Step, string>> = {
-  glass: '✋ DRAG a glass → the mat', choc: '✋ DRAG → your glass', pull: '👆 HOLD the SHOT button on the machine', pourShot: '✋ DRAG the little shot glass → your glass',
-  water: '✋ DRAG → your glass', fillPitcher: '👆 PRESS & HOLD the milk', pitcherToWand: '✋ DRAG the milk jug → under the steam wand', steam: '👆 HOLD the STEAM knob (beside the jug)',
-  pourMilk: '✋ DRAG the jug → your glass, HOLD to pour', topping: '✋ DRAG → your glass', serve: '✋ DRAG your glass → the pass 🔔',
+  glass: 'DRAG a glass → the mat', choc: 'DRAG → your glass', pull: 'HOLD the SHOT button on the machine', pourShot: 'DRAG the little shot glass → your glass',
+  water: 'DRAG → your glass', fillPitcher: 'PRESS & HOLD the milk', pitcherToWand: 'DRAG the milk jug → under the steam wand', steam: 'HOLD the STEAM knob (beside the jug)',
+  pourMilk: 'DRAG the jug → your glass, HOLD to pour', topping: 'DRAG → your glass', serve: 'DRAG your glass → the pass',
 }
 const drawerLabel = (_id: Step) => ''
 function ActionTag() {
@@ -717,7 +717,7 @@ const MATS: { n: number; label: string; at: V3; steps: Step[] }[] = [
   { n: 2, label: 'espresso', at: [MACHINE.x, TOP + 0.02, BZ - 0.42], steps: ['pull', 'pourShot'] }, // in front of the shot glass, not over it
   { n: 3, label: 'milk', at: [0.83, TOP + 0.02, BZ - 0.16], steps: ['fillPitcher', 'pitcherToWand', 'steam', 'pourMilk'] },
   { n: 4, label: 'your glass', at: [CUP_AT[0], TOP + 0.02, BZ - 0.16], steps: [] },
-  { n: 6, label: 'pass 🔔', at: [BAR.pass[0], TOP + 0.02, BZ - 0.16], steps: ['serve'] },
+  { n: 6, label: 'pass', at: [BAR.pass[0], TOP + 0.02, BZ - 0.16], steps: ['serve'] },
 ]
 function StationMats() {
   const inPov = useGame((st) => st.mode === 'pov'), open = useDay((d) => d.phase === 'open' || d.phase === 'closing'), pov = inPov && open

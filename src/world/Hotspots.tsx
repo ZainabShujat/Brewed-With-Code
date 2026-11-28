@@ -6,9 +6,9 @@ import { BACK_DZ, COUNTER } from './layout'
 // Dollhouse view: little floating signs over each station. Click one and the camera glides in
 // (the rig eases between shots) and you're working there.
 const SPOTS: { id: CamMode; label: string; at: [number, number, number] }[] = [
-  { id: 'pov', label: '☕ Coffee bar', at: [0.4, 2.6, BACK_DZ + COUNTER.z] },
-  { id: 'cake', label: '🎂 Cake bench', at: [-7.0, 2.8, -9.0] },
-  { id: 'walk', label: '🚶 Walk in', at: [0, 1.6, 8.6] },
+  { id: 'pov', label: 'Coffee bar', at: [0.4, 2.6, BACK_DZ + COUNTER.z] },
+  { id: 'cake', label: 'Cake bench', at: [-7.0, 2.8, -9.0] },
+  { id: 'walk', label: 'Walk in', at: [0, 1.6, 8.6] },
 ]
 
 export function Hotspots() {
