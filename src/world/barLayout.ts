@@ -33,3 +33,9 @@ export const BAR = {
 }
 // the barista's camera frames this workstation (not the whole 5.6 m counter)
 export const BAR_VIEW = { x: 0.1, eyeY: 2.85, eyeZ: -9.6, lookY: 1.3, lookZ: -6.95 } // 28 Nov: shifted toward the espresso machine and back a touch, so the machine (shot + steam) is in the view, not off its edge // 19 Nov: back + up a touch, so the customer you're serving shows over the (lowered) pastry case
+// the 90-degree finishing wing (barista stands in the back aisle and pivots +x)
+export const BAR_FINISH_VIEW = { eyeX: 0.55, eyeY: 2.85, eyeZ: -8.5, lookX: 3.15, lookY: 1.3, lookZ: -8.5 }
+// finishing wing coaster & prototype stations (counter-local space)
+export const FINISH_CUP: V3 = [2.88, TOP + 0.06, -4.3]
+export const WING_SYRUP: V3 = [3.60, TOP + 0.14, -4.83]
+export const WING_TOPPING: V3 = [3.60, TOP + 0.13, -3.70]

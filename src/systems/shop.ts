@@ -26,6 +26,8 @@ export const canMix = (s: { cup: boolean; ml: Contents; drink: Drink; mixT: numb
 const ENJOY = ['mmm, lovely', 'that hit the spot', 'a perfect little break', 'the barista deserves one too']
 type Shop = {
   open: boolean                  // café mode on: customers arrive and need serving
+  barSide: 'prep' | 'finish'     // active coffee-bar camera side (main prep vs 90° finishing wing)
+  setBarSide: (side: 'prep' | 'finish') => void
   orders: Record<number, Order>  // customer id → their order
   cup: boolean                   // a cup is on the counter
   drink: Drink
@@ -96,7 +98,8 @@ const pour = (kind: Pour['kind'], color: string, tag?: string): Pour => ({ kind,
 export const FULL = 0.95
 
 export const useShop = create<Shop>((set, get) => ({
-  open: false, orders: {}, cup: false, drink: { ...EMPTY }, milkType: 'whole', milkStyle: 'steamed', pours: [],
+  open: false, barSide: 'prep', orders: {}, cup: false, drink: { ...EMPTY }, milkType: 'whole', milkStyle: 'steamed', pours: [],
+  setBarSide: (barSide) => set({ barSide }),
   coins: 0, served: 0, last: null, menu: null,
   ...fresh(), shotGlass: 0, grounds: 0, grinding: false, pulling: false, steaming: false, pouringMilk: false, hint: '', shaking: null, cheer: null, filling: false,
   pitcher: { milk: 0, foam: 0, type: 'whole', at: 'home', stretch: 0 },

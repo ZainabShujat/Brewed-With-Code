@@ -1,7 +1,8 @@
 import { STREET as S, STORE_SHOPS, inShop } from '../world/streetLayout'
 import { groundY } from '../world/streetLayout'
 import { RR } from '../world/layout'
-import { BAR_VIEW } from '../world/barLayout'
+import { BAR_VIEW, BAR_FINISH_VIEW } from '../world/barLayout'
+import { useShop } from './shop'
 import { useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
@@ -53,7 +54,7 @@ export function stationAt(): 'pov' | 'cake' | 'kitchen' | '' {
 export function enterStation(st: 'pov' | 'cake' | 'kitchen') { useGame.getState().setMode(st) }
 export const view = { yaw: 0, pitch: 0, zoom: 1, mode: '' as string, sens: loadSens(), looking: false, panX: 0, panZ: 0, spin: 0 }
 export const setSens = (v: number) => { view.sens = v; try { localStorage.setItem('sens', String(v)) } catch { /* private mode */ } }
-const _off = new THREE.Vector3(), _sph = new THREE.Spherical()
+const _off = new THREE.Vector3(), _sph = new THREE.Spherical(), _fwd = new THREE.Vector3(), _right = new THREE.Vector3()
 const tapAt = { x: 0, y: 0, on: false }, _floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), _rc = new THREE.Raycaster(), _hit = new THREE.Vector3(), _ndc = new THREE.Vector2()
 export function useMouseLook() {
   const { gl } = useThree()
@@ -292,18 +293,30 @@ export function CameraRig() {
       if (tubs) { wantLook.y -= 0.38; wantPos.y -= 0.08 } // tip down a little: the tubs sit low on the side shelf
     }
     if (mode === 'pov') {
-      // the coffee bar is played like Papa's: ONE fixed view of the whole workspace, the camera never moves
-      wantPos.set(BAR_VIEW.x, BAR_VIEW.eyeY, BAR_VIEW.eyeZ); wantLook.set(BAR_VIEW.x, BAR_VIEW.lookY, BAR_VIEW.lookZ) // framing the workstation, close
+      // the coffee bar: main prep counter (facing +z) or 90-degree finishing wing (facing +x)
+      const side = useShop.getState().barSide
+      if (side === 'finish') {
+        wantPos.set(BAR_FINISH_VIEW.eyeX, BAR_FINISH_VIEW.eyeY, BAR_FINISH_VIEW.eyeZ)
+        wantLook.set(BAR_FINISH_VIEW.lookX, BAR_FINISH_VIEW.lookY, BAR_FINISH_VIEW.lookZ)
+      } else {
+        wantPos.set(BAR_VIEW.x, BAR_VIEW.eyeY, BAR_VIEW.eyeZ)
+        wantLook.set(BAR_VIEW.x, BAR_VIEW.lookY, BAR_VIEW.lookZ)
+      }
+      _fwd.subVectors(wantLook, wantPos); _fwd.y = 0; _fwd.normalize()
+      _right.set(-_fwd.z, 0, _fwd.x)
       // look up at your customers: hold the up arrow (or right-drag), arrows left/right glance sideways; it all eases back to the bar when you let go
       if (keys.has('arrowup')) view.pitch = Math.min(0.6, view.pitch + dt * 1.6)
       else if (!view.looking) view.pitch *= Math.max(0, 1 - dt * 3)
       const glance = (keys.has('arrowleft') ? 1 : 0) - (keys.has('arrowright') ? 1 : 0)
       if (glance) view.yaw = Math.max(-0.6, Math.min(0.6, view.yaw + glance * dt * 1.4)); else if (!view.looking) view.yaw *= Math.max(0, 1 - dt * 3)
-      wantLook.y += view.pitch * 2.6; wantLook.z += view.pitch * 3.5; wantLook.x += Math.sin(view.yaw) * 2.5
-      // scroll zooms the bar view: in towards whatever the mouse is over, or out a little for the whole counter
+      wantLook.y += view.pitch * 2.6
+      wantLook.addScaledVector(_fwd, view.pitch * 3.5)
+      wantLook.addScaledVector(_right, -Math.sin(view.yaw) * 2.5)
+      // scroll / pinch zooms the bar view in camera basis space toward the pointer
       if (view.zoom !== 1) {
         const inK = Math.max(0, 1 - view.zoom) * 1.6 // how far in we are: follow the pointer that much
-        _off.set(pointer.x * inK * 1.4, pointer.y * inK * 0.5, 0); wantLook.add(_off); wantPos.add(_off)
+        _off.set(0, pointer.y * inK * 0.5, 0).addScaledVector(_right, pointer.x * inK * 1.4)
+        wantLook.add(_off); wantPos.add(_off)
         wantPos.sub(wantLook).multiplyScalar(view.zoom).add(wantLook)
       }
       { const asp = (camera as THREE.PerspectiveCamera).aspect; setFov(camera as THREE.PerspectiveCamera, Math.min(100, 2 * Math.atan(Math.tan(28 * Math.PI / 180) * Math.max(1, 1.75 / asp)) * 180 / Math.PI)) } // narrower screens: a wider lens so the whole bar fits (the wall is right behind you)

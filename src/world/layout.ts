@@ -20,6 +20,7 @@ export type Box = [number, number, number, number]
 const Z = BACK_DZ
 export const BLOCKERS: Box[] = [
   [-2.6, -3.95 + Z, 3.0, -2.0 + Z],             // counter + pastry case (walk round either end)
+  [2.6, -9.8, 3.8, -7.4],                       // L-counter finishing wing (right end, extends toward back wall)
   [-4.2, -2.4 + Z, -2.6, -0.9 + Z],              // angled pastry case
   [3.7 + FRIDGE_DX, -4.6 + FRIDGE_DZ, 4.6 + FRIDGE_DX, -3.4 + FRIDGE_DZ], // fridge
   [-H, -2.5 + KITCHEN_DZ, -3.3 + KITCHEN_DX, -2.3 + KITCHEN_DZ],          // kitchen partition (doorway after it)

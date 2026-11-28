@@ -161,6 +161,9 @@ function Counter({ showDrawerTags }: { showDrawerTags: boolean }) {
     <group>
       <RBox size={[w, top, depth]} pos={[cx, top / 2, z]} color={C.woodDark} r={0.05} />
       <RBox size={[w + 0.15, 0.1, depth + 0.15]} pos={[cx, top + 0.04, z]} color={C.counterTop} r={0.02} />
+      {/* 90-degree L-counter finishing wing (x: 2.6..3.8, z_local: -5.8..-2.6) */}
+      <RBox size={[1.2, top, 3.2]} pos={[3.2, top / 2, -4.2]} color={C.woodDark} r={0.05} />
+      <RBox size={[1.35, 0.1, 3.35]} pos={[3.2, top + 0.04, -4.2]} color={C.counterTop} r={0.02} />
       {/* drawers on the barista side = the customisation menu */}
       {drawers.map(([label, x, col]) => (
         <group key={label} position={[x, 0.55, z - depth / 2 - 0.03]}
