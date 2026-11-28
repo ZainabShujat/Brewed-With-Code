@@ -32,4 +32,4 @@ export const BAR = {
   pass: [1.48, TOP + 0.06, BZ] as V3,                // where a finished drink goes (the bell)
 }
 // the barista's camera frames this workstation (not the whole 5.6 m counter)
-export const BAR_VIEW = { x: 0.32, eyeY: 2.75, eyeZ: -9.4, lookY: 1.3, lookZ: -6.95 } // 19 Nov: back + up a touch, so the customer you're serving shows over the (lowered) pastry case
+export const BAR_VIEW = { x: 0.1, eyeY: 2.85, eyeZ: -9.6, lookY: 1.3, lookZ: -6.95 } // 28 Nov: shifted toward the espresso machine and back a touch, so the machine (shot + steam) is in the view, not off its edge // 19 Nov: back + up a touch, so the customer you're serving shows over the (lowered) pastry case

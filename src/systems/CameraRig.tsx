@@ -306,7 +306,7 @@ export function CameraRig() {
         _off.set(pointer.x * inK * 1.4, pointer.y * inK * 0.5, 0); wantLook.add(_off); wantPos.add(_off)
         wantPos.sub(wantLook).multiplyScalar(view.zoom).add(wantLook)
       }
-      { const asp = (camera as THREE.PerspectiveCamera).aspect; setFov(camera as THREE.PerspectiveCamera, Math.min(100, 2 * Math.atan(Math.tan(25 * Math.PI / 180) * Math.max(1, 1.75 / asp)) * 180 / Math.PI)) } // narrower screens: a wider lens so the whole bar fits (the wall is right behind you)
+      { const asp = (camera as THREE.PerspectiveCamera).aspect; setFov(camera as THREE.PerspectiveCamera, Math.min(100, 2 * Math.atan(Math.tan(28 * Math.PI / 180) * Math.max(1, 1.75 / asp)) * 180 / Math.PI)) } // narrower screens: a wider lens so the whole bar fits (the wall is right behind you)
     }
     // portrait phone: step back from the stations so the whole machine / bar fits the narrow screen
     // portrait phone at the cake machine: don't squeeze the whole machine in; follow the cake and

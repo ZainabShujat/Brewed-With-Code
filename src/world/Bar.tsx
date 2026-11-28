@@ -293,6 +293,19 @@ function OnePour({ p }: { p: Pour }) {
 }
 
 
+// the three parts people mixed up (playtest 28 Nov: "where do I tap for the shot, where for steam, where IS the shot?"):
+// always labelled in the barista view, guide on or off
+function BarPartTags() {
+  const pov = useGame((s) => s.mode === 'pov')
+  if (!pov) return null
+  const tag = (text: string, at: [number, number, number], k: string) => <Html key={k} zIndexRange={[19, 0]} position={at} center style={{ pointerEvents: 'none' }}><div className={'barpart ' + k}>{text}</div></Html>
+  return <group>
+    {/* each tag sits on the very spot you click for that part (the same points as the Hold / Grab targets) */}
+    {tag('hold for a SHOT', [MACHINE.x - 0.05, TOP + 0.84, MACHINE.z], 'shot')}
+    {tag('shot glass', [SHOT_HOME[0], SHOT_HOME[1] - 0.12, SHOT_HOME[2]], 'glass')}
+    {tag('hold to STEAM', [WAND[0] - 0.22, TOP + 0.52, WAND[2]], 'steam')}
+  </group>
+}
 // a small floating label under each tool, only in the barista view
 function Label({ text, y = -0.04, z = -0.18 }: { text: string; y?: number; z?: number }) {
   const pov = useGame((s) => s.mode === 'pov')
@@ -439,6 +452,7 @@ export function Bar() {
       </Grab>}
       {/* espresso machine (pull a shot). Its hold box starts ABOVE the shot glass: it used to swallow clicks on the glass under it, so
           trying to pick up the shot pulled more espresso instead (playtest 19 Nov) */}
+      <BarPartTags />
       <Hold id="machine" tip="espresso machine: hold to pull a shot" pos={[MACHINE.x - 0.05, TOP + 0.62, MACHINE.z]} size={[0.4, 0.7, 0.62]}
         onStart={() => { pullT0 = performance.now(); useShop.setState({ pulling: true, hint: '' }) }}
         onEnd={() => { useShop.setState({ pulling: false }); judgeShot()
@@ -628,8 +642,8 @@ let pullT0 = 0
 // ── the guide: a bouncing arrow over the one thing to do next, a glowing ring where it goes, and a big label
 //    saying what to DO with it (press & hold / drag), so nobody has to guess (19 Nov review) ──
 const ACTION: Partial<Record<Step, string>> = {
-  glass: '✋ DRAG a glass → the mat', choc: '✋ DRAG → your glass', pull: '👆 PRESS & HOLD the machine', pourShot: '✋ DRAG the shot → your glass',
-  water: '✋ DRAG → your glass', fillPitcher: '👆 PRESS & HOLD the milk', pitcherToWand: '✋ DRAG the milk jug → under the steam wand', steam: '👆 HOLD the steam knob',
+  glass: '✋ DRAG a glass → the mat', choc: '✋ DRAG → your glass', pull: '👆 HOLD the SHOT button on the machine', pourShot: '✋ DRAG the little shot glass → your glass',
+  water: '✋ DRAG → your glass', fillPitcher: '👆 PRESS & HOLD the milk', pitcherToWand: '✋ DRAG the milk jug → under the steam wand', steam: '👆 HOLD the STEAM knob (beside the jug)',
   pourMilk: '✋ DRAG the jug → your glass, HOLD to pour', topping: '✋ DRAG → your glass', serve: '✋ DRAG your glass → the pass 🔔',
 }
 const drawerLabel = (_id: Step) => ''

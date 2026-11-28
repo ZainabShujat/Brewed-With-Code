@@ -1396,3 +1396,15 @@ html:not(.phone) .fullscreenbtn { left: auto; right: 14px; top: auto; bottom: 14
 .dreport .faces, .journal .ic { display: inline-flex; align-items: center; gap: 4px; }
 .musicbtn { display: grid; place-items: center; padding: 0; }
 .brewpop svg { vertical-align: -6px; }
+/* title order, top to bottom: the logo, the tagline, Enter the town, "tap or press any key" (the wrap ignores
+   clicks so the whole screen is "tap to continue"; the button opts back in) */
+.title-screen .tagline { bottom: 21vh; }
+.title-screen .title-town { position: absolute; left: 50%; bottom: 11vh; transform: translateX(-50%); margin: 0; pointer-events: auto; }
+.title-screen .title-town:hover { transform: translateX(-50%) translateY(-1px); } .title-screen .title-town:active { transform: translateX(-50%) translateY(3px); }
+.title-screen .press { bottom: 5vh; }
+.phone .title-screen .tagline { bottom: 23vh; } .phone .title-screen .title-town { bottom: 12vh; padding: 9px 20px; font-size: 15px; } .phone .title-screen .press { bottom: 4vh; }
+.gmenu.title-screen .title-wrap .title-town { background: #ff7fb6; color: #fff; border: 0; border-radius: 16px; padding: 12px 28px; font: 900 18px 'Trebuchet MS', sans-serif; box-shadow: 0 5px 0 #c4528a; text-shadow: none; }
+
+/* labels on the espresso machine's parts (barista view): what to hold for a shot, where the shot lands, the steam knob */
+.barpart { font: 900 13px 'Trebuchet MS', sans-serif; padding: 3px 9px; border-radius: 9px; white-space: nowrap; color: #fff; box-shadow: 0 2px 0 rgba(42,24,48,.35); }
+.barpart.shot { background: #8b5a3c; } .barpart.glass { background: #5e2a75; } .barpart.steam { background: #4f8fbf; }
