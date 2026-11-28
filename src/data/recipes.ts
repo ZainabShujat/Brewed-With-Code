@@ -49,14 +49,42 @@ export const RECIPES: Recipe[] = [
 // customers sometimes customise: oat/almond milk, an extra shot, a different topping
 export type Order = { recipe: Recipe; want: Drink; label: string; cake?: boolean }
 
-export function randomOrder(rand: () => number = Math.random, pool: Recipe[] = RECIPES): Order {
+export type OrderCustomOpts = {
+  syrups?: Exclude<Syrup, 'none'>[]
+  drizzles?: Exclude<Drizzle, 'none'>[]
+  toppings?: Exclude<Topping, 'none'>[]
+}
+
+export function randomOrder(rand: () => number = Math.random, pool: Recipe[] = RECIPES, opts?: OrderCustomOpts): Order {
   const list = pool.length ? pool : RECIPES, r = list[Math.floor(rand() * list.length)]
-  const want = { ...r.base }
+  const want: Drink = { ...r.base }
   want.size = r.id === 'espresso' ? 'small' : (['small', 'medium', 'large'] as const)[Math.floor(rand() * 3)]
   const extras: string[] = []
   if (want.milk !== 'none' && rand() < 0.4) { want.milkType = rand() < 0.5 ? 'oat' : 'almond'; extras.push(`${want.milkType} milk`) }
   if (want.shots > 0 && rand() < 0.25) { want.shots = 3; extras.push('extra shot') }
-  if (want.milk !== 'none' && want.topping === 'none' && rand() < 0.3) { want.topping = rand() < 0.5 ? 'cinnamon' : 'sprinkles'; extras.push(want.topping) }
+
+  // At most one syrup (only if the recipe doesn't already fix a syrup and isn't plain espresso/americano)
+  const syrups = opts?.syrups ?? []
+  if (syrups.length && want.milk !== 'none' && (!want.syrup || want.syrup === 'none') && rand() < 0.35) {
+    const sy = syrups[Math.floor(rand() * syrups.length)]
+    want.syrup = sy
+    extras.push(`${sy === 'brownSugar' ? 'brown sugar' : sy} syrup`)
+  }
+
+  // At most one topping OR drizzle
+  const tops = opts?.toppings ?? (['cinnamon', 'sprinkles'] as const)
+  const drizzles = opts?.drizzles ?? []
+  if (want.milk !== 'none' && want.topping === 'none' && (!want.drizzle || want.drizzle === 'none') && rand() < 0.3) {
+    if (drizzles.length && rand() < 0.4) {
+      const dr = drizzles[Math.floor(rand() * drizzles.length)]
+      want.drizzle = dr
+      extras.push(`${dr} drizzle`)
+    } else if (tops.length) {
+      const tp = tops[Math.floor(rand() * tops.length)]
+      want.topping = tp
+      extras.push(tp === 'cookieCrumbs' ? 'cookie crumbs' : tp === 'nutCrumble' ? 'nut crumble' : tp)
+    }
+  }
   return { recipe: r, want, label: [`${want.size[0].toUpperCase()}${want.size.slice(1)} ${r.name}`, ...extras].join(' · ') }
 }
 
