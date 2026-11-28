@@ -62,13 +62,15 @@ export { coverage } from '../data/recipes'
 
 // ── the next thing to do, worked out from the ticket and what's already in your glass ──
 // One source of truth for the glowing hint on the counter, the hint line and Kozie's tutorial.
-export type Step = 'wait' | 'glass' | 'choc' | 'grind' | 'pull' | 'pourShot' | 'water' | 'fillPitcher' | 'pitcherToWand' | 'steam' | 'pourMilk' | 'topping' | 'serve'
+export type Step = 'wait' | 'glass' | 'choc' | 'base' | 'grind' | 'pull' | 'pourShot' | 'water' | 'fillPitcher' | 'pitcherToWand' | 'steam' | 'pourMilk' | 'syrup' | 'drizzle' | 'topping' | 'serve'
+export const isFinishingStep = (id: Step) => id === 'syrup' || id === 'drizzle' || id === 'topping'
 export function nextStep(): { id: Step; text: string } {
   const s = useShop.getState(), w = want(), d = s.drink, p = s.pitcher, inPitcher = p.milk + p.foam
   const fill = s.cup ? filled(s.ml) / CAP[d.size] : 0
   if (!w) return { id: 'wait', text: cafe.line.size ? 'a customer is walking up…' : 'waiting for customers…' }
   if (!s.cup) return { id: 'glass', text: `DRAG a ${w.size} glass onto the mat` }
   if (w.chocolate && !d.chocolate) return { id: 'choc', text: 'DRAG the chocolate sauce onto your glass' }
+  if (w.base && w.base !== 'none' && (d.base ?? 'none') !== w.base) return { id: 'base', text: `DRAG the ${w.base} onto your glass` }
   if (d.shots < w.shots && s.shotGlass < 5 && s.grounds < groundsTarget() - 3) return { id: 'grind', text: 'HOLD the grinder · LET GO on green' }
   if (d.shots < w.shots && s.shotGlass < 5) return { id: 'pull', text: 'HOLD the espresso machine · LET GO on green' }
   if (d.shots < w.shots) return { id: 'pourShot', text: 'DRAG the shot glass onto your glass' }
@@ -79,16 +81,28 @@ export function nextStep(): { id: Step; text: string } {
     if (p.at === 'wand' && p.stretch < STEAM_ZONES[w.milk][0]) return { id: 'steam', text: 'HOLD the steam knob · LET GO on green' }
   }
   if (w.milk !== 'none' && fill < 0.75) return { id: 'pourMilk', text: 'DRAG the jug onto your glass and HOLD to pour' }
-  if (w.topping !== 'none' && d.topping === 'none') return { id: 'topping', text: w.topping === 'whipped' ? 'DRAG the cream onto your glass' : `DRAG the ${w.topping} over your glass` }
+  if (w.syrup && w.syrup !== 'none' && (d.syrup ?? 'none') !== w.syrup) return { id: 'syrup', text: `DRAG the ${w.syrup === 'brownSugar' ? 'brown sugar' : w.syrup} syrup onto your glass` }
+  if (w.drizzle && w.drizzle !== 'none' && (d.drizzle ?? 'none') !== w.drizzle) return { id: 'drizzle', text: `DRAG the ${w.drizzle} drizzle onto your glass` }
+  if (w.topping !== 'none' && d.topping !== w.topping) return { id: 'topping', text: w.topping === 'whipped' ? 'DRAG the cream onto your glass' : `DRAG the ${w.topping === 'cookieCrumbs' ? 'cookies' : w.topping === 'nutCrumble' ? 'nuts' : w.topping} over your glass` }
   return { id: 'serve', text: 'DRAG your glass onto the pass' }
 }
 /** the whole order as a short list of steps (for the step tracker): icon + short name, in the order you do them */
 // (emoji that exist everywhere: the 'pouring' one shows as an empty box on Windows and older Android)
-export const STEP_LABEL: Record<Step, [string, string]> = { wait: ['⏳', 'wait'], glass: ['🥛', 'glass'], choc: ['🍫', 'chocolate'], grind: ['☕', 'grind'], pull: ['☕', 'pull shot'], pourShot: ['⬇️', 'shot in'], water: ['💧', 'hot water'],
-  fillPitcher: ['🐄', 'fill milk'], pitcherToWand: ['➡️', 'to wand'], steam: ['♨️', 'steam'], pourMilk: ['⬇️', 'pour milk'], topping: ['✨', 'topping'], serve: ['🔔', 'serve'] }
+export const STEP_LABEL: Record<Step, [string, string]> = { wait: ['⏳', 'wait'], glass: ['🥛', 'glass'], choc: ['🍫', 'chocolate'], base: ['🍵', 'base'], grind: ['☕', 'grind'], pull: ['☕', 'pull shot'], pourShot: ['⬇️', 'shot in'], water: ['💧', 'hot water'],
+  fillPitcher: ['🐄', 'fill milk'], pitcherToWand: ['➡️', 'to wand'], steam: ['♨️', 'steam'], pourMilk: ['⬇️', 'pour milk'], syrup: ['🍯', 'syrup'], drizzle: ['〰️', 'drizzle'], topping: ['✨', 'topping'], serve: ['🔔', 'serve'] }
 export function orderSteps(): Step[] {
   const w = want(); if (!w) return []
-  return ['glass', ...(w.chocolate ? ['choc'] : []), 'grind', 'pull', 'pourShot', ...(w.water ? ['water'] : []), ...(w.milk !== 'none' ? ['fillPitcher', 'pitcherToWand', 'steam', 'pourMilk'] : []), ...(w.topping !== 'none' ? ['topping'] : []), 'serve'] as Step[]
+  const out: Step[] = ['glass']
+  if (w.chocolate) out.push('choc')
+  if (w.base && w.base !== 'none') out.push('base')
+  if (w.shots > 0) out.push('grind', 'pull', 'pourShot')
+  if (w.water) out.push('water')
+  if (w.milk !== 'none') out.push('fillPitcher', 'pitcherToWand', 'steam', 'pourMilk')
+  if (w.syrup && w.syrup !== 'none') out.push('syrup')
+  if (w.drizzle && w.drizzle !== 'none') out.push('drizzle')
+  if (w.topping !== 'none') out.push('topping')
+  out.push('serve')
+  return out
 }
 /** which tools this order needs out on the counter (no order: everything) */
 export function needs() {

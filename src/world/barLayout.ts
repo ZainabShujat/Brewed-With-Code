@@ -41,8 +41,8 @@ export const WING_SYRUPS = [
   { id: 'vanilla', label: 'vanilla', color: '#f3e2b8', z: -5.35 },
   { id: 'caramel', label: 'caramel', color: '#c98038', z: -5.09 },
   { id: 'hazelnut', label: 'hazelnut', color: '#a67449', z: -4.83 },
-  { id: 'brownSugar', label: 'brown sugar', color: '#8c4c24', z: -4.57 },
-  { id: 'strawberry', label: 'strawberry', color: '#f082a4', z: -4.31 },
+  { id: 'brownSugar', label: 'b. sugar', color: '#8c4c24', z: -4.57 },
+  { id: 'strawberry', label: 'berry', color: '#f082a4', z: -4.31 },
 ] as const
 export const WING_SHAKERS = [
   { id: 'cocoa', label: 'cocoa', color: '#5b2e1c', z: -3.95 },

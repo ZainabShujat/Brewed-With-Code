@@ -524,7 +524,7 @@ export function Bar() {
       </Grab>
       <group position={SHOT_HOME}><MachineStream /></group>
       {/* ── 90° Finishing Wing: 5 syrups, 2 drizzles, whipped cream, marshmallows & 5 shakers/crumbles ── */}
-      {WING_SYRUPS.map((sy) => {
+      {WING_SYRUPS.map((sy, idx) => {
         const pos: [number, number, number] = [3.60, TOP + 0.14, sy.z]
         return (
           <Grab key={sy.id} id={`syrup-${sy.id}`} tip={`${sy.label} syrup: click or drag onto your glass`} pos={pos} size={[0.16, 0.38, 0.16]}
@@ -532,7 +532,7 @@ export function Bar() {
             <Flyer kind="choc" tag={`syrup-${sy.id}`} home={pos} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
               <group rotation={[0, -Math.PI / 2, 0]}><Model name="sf:syrup" fit={0.36} pos={[0, -0.18, 0]} /></group>
               <mesh position={[0, -0.02, 0]} material={mat(sy.color)}><cylinderGeometry args={[0.048, 0.048, 0.08, 14]} /></mesh>
-              <Label text={sy.label} y={-0.16} z={0} />
+              <Label text={sy.label} y={idx % 2 ? -0.22 : -0.15} z={0} />
             </Flyer>
           </Grab>
         )
@@ -781,6 +781,7 @@ function spotFor(id: Step): Spot | null {
   switch (id) {
     case 'glass': return { at: [BAR.shelf.stacks[STACK_I[w.size]], TOP, RZ + 0.08], top: 0.5, to: cupMat }
     case 'choc': return { at: CHOC_AT, top: 0.25, to: cupMat }
+    case 'base': return { at: w.base === 'matcha' ? PREP_BASES.matcha : PREP_BASES.chai, top: 0.25, to: cupMat }
     case 'grind': return { at: [BAR.grinder[0], TOP, BAR.grinder[2]], top: 0.6 }
     case 'pull': return { at: [MACHINE.x, TOP, MACHINE.z], top: 0.95 }
     case 'pourShot': return { at: SHOT_HOME, top: 0.16, to: cupMat }
@@ -789,6 +790,8 @@ function spotFor(id: Step): Spot | null {
     case 'pitcherToWand': return { at: BAR.pitcher, top: 0.2, to: [WAND[0], TOP + 0.01, WAND[2]] }
     case 'steam': return { at: [WAND[0] - 0.22, TOP + 0.38, WAND[2]], top: 0.08 }
     case 'pourMilk': return { at: pAt, top: 0.2, to: cupMat }
+    case 'syrup': { const sy = WING_SYRUPS.find((x) => x.id === w.syrup); return { at: [3.60, TOP + 0.14, sy ? sy.z : -5.35], top: 0.28, to: cupMat } }
+    case 'drizzle': return { at: w.drizzle === 'caramel' ? WING_MID.caramelDrizzle : WING_MID.chocDrizzle, top: 0.25, to: cupMat }
     case 'topping': {
       if (w.topping === 'whipped') return { at: WING_MID.whipped, top: 0.3, to: cupMat }
       if (w.topping === 'marshmallow') return { at: WING_MID.marshmallow, top: 0.25, to: cupMat }

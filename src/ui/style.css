@@ -1511,3 +1511,5 @@ body:has(.dio-ui) .clockchip { display: none !important; }
 .barside-pill button { border: 0; border-radius: 999px; padding: 6px 13px; background: transparent; color: #f3dcff; font: 900 12px 'Trebuchet MS', sans-serif; cursor: pointer; }
 .barside-pill button.on { background: #fff6ee; color: #5e2a75; }
 .barside-pill button:disabled:not(.on) { opacity: .45; }
+.barside-btn.pulse, .barside-pill button.pulse { animation: stpulse 1s ease-in-out infinite; background: #ff8fc0; color: #2a183a; }
+.bs-tip { display: block; font: 700 10px 'Trebuchet MS', sans-serif; opacity: .85; margin-top: 2px; }

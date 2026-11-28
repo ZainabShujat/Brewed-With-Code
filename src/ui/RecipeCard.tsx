@@ -4,8 +4,9 @@ import { TOUCH } from '../systems/CameraRig'
 import { cafe } from '../world/Customers'
 import { CAP, SHOT_ML, filled } from '../data/recipes'
 import { drinkSvg } from './drinkSvg'
-import { nextStep, orderSteps, STEP_LABEL } from '../systems/targets'
+import { nextStep, orderSteps, isFinishingStep, STEP_LABEL } from '../systems/targets'
 import { useTutorial } from '../systems/tutorial'
+import { knows, useLearned } from '../systems/learned'
 import { hoverTip } from '../systems/drag'
 import { useGuide } from '../systems/guide'
 import { kozens } from '../systems/money'
@@ -35,10 +36,13 @@ export function RecipeCard() {
   const rows: Row[] = w ? [
     { label: `${w.size} glass`, ok: s.cup && d.size === w.size, now: s.cup ? d.size : '—' },
     ...(w.chocolate ? [{ label: 'chocolate', ok: d.chocolate }] : []),
-    { label: `${w.shots} shot${w.shots > 1 ? 's' : ''}`, ok: s.cup && d.shots === w.shots, now: `${shotsNow.toFixed(1)}` },
+    ...(w.base && w.base !== 'none' ? [{ label: w.base, ok: (d.base ?? 'none') === w.base }] : []),
+    ...(w.shots > 0 ? [{ label: `${w.shots} shot${w.shots > 1 ? 's' : ''}`, ok: s.cup && d.shots === w.shots, now: `${shotsNow.toFixed(1)}` }] : []),
     ...(w.water ? [{ label: 'hot water', ok: d.water }] : []),
     ...(w.milk !== 'none' ? [{ label: `${w.milkType} milk, ${w.milk === 'micro' ? 'silky microfoam' : w.milk === 'foamy' ? 'lots of foam' : 'steamed'}`, ok: d.milk === w.milk && d.milkType === w.milkType, now: d.milk !== 'none' ? `${d.milkType} ${d.milk}` : undefined }] : []),
-    ...(w.topping !== 'none' ? [{ label: w.topping, ok: d.topping === w.topping }] : []),
+    ...(w.syrup && w.syrup !== 'none' ? [{ label: `${w.syrup === 'brownSugar' ? 'brown sugar' : w.syrup} syrup`, ok: (d.syrup ?? 'none') === w.syrup }] : []),
+    ...(w.drizzle && w.drizzle !== 'none' ? [{ label: `${w.drizzle} drizzle`, ok: (d.drizzle ?? 'none') === w.drizzle }] : []),
+    ...(w.topping !== 'none' ? [{ label: w.topping === 'cookieCrumbs' ? 'cookie crumbs' : w.topping === 'nutCrumble' ? 'nut crumble' : w.topping, ok: d.topping === w.topping }] : []),
   ] : []
   const ready = rows.length > 0 && rows.every((r) => r.ok)
 
@@ -48,6 +52,13 @@ export function RecipeCard() {
   // HOLD / DRAG / LET GO stand out, so you know at a glance which kind of move it is
   const words = next.split(/(HOLD|DRAG|LET GO)/).map((t, i) => (t === 'HOLD' || t === 'DRAG' || t === 'LET GO') ? <b key={i} className={'verb v-' + t.replace(' ', '').toLowerCase()}>{t === 'HOLD' ? 'hold' : t === 'DRAG' ? 'drag' : 'let go'}</b> : t)
   const tutOn = useTutorial((t) => t.lesson < 2), guide = useGuide()
+  const needFinish = isFinishingStep(step.id) && s.barSide === 'prep'
+  const introFinish = needFinish && !knows('barFinish')
+  const switchSide = (side: 'prep' | 'finish') => {
+    s.setBarSide(side)
+    if (side === 'finish') useLearned.getState().mark('barFinish')
+    sfx.tap()
+  }
 
   const fresh = s.last && performance.now() / 1000 - s.last.t < 2.5
   const cheering = s.cheer && performance.now() / 1000 - s.cheer.t < 1.3
@@ -86,14 +97,16 @@ export function RecipeCard() {
       {s.cup && <button className="brew-bin" onClick={() => s.trash()} title="bin this glass and start again"><Glyph e="🗑" /> start over</button>}
       {TOUCH ? (
         <div className="barside-pill" role="group" aria-label="coffee counter view">
-          <button className={s.barSide === 'prep' ? 'on' : ''} disabled={!canSwitchBarSide(s) || s.barSide === 'prep'} onClick={() => { s.setBarSide('prep'); sfx.tap() }}>‹ Prep</button>
-          <button className={s.barSide === 'finish' ? 'on' : ''} disabled={!canSwitchBarSide(s) || s.barSide === 'finish'} onClick={() => { s.setBarSide('finish'); sfx.tap() }}>Finish ›</button>
+          <button className={s.barSide === 'prep' ? 'on' : ''} disabled={!canSwitchBarSide(s) || s.barSide === 'prep'} onClick={() => switchSide('prep')}>‹ Prep</button>
+          <button className={(s.barSide === 'finish' ? 'on' : '') + (needFinish ? ' pulse' : '')} disabled={!canSwitchBarSide(s) || s.barSide === 'finish'} onClick={() => switchSide('finish')}>Finish ›</button>
         </div>
       ) : (
         s.barSide === 'prep' ? (
-          <button className="barside-btn next" disabled={!canSwitchBarSide(s)} onClick={() => { s.setBarSide('finish'); sfx.tap() }} title="Finishing counter">Finish ›</button>
+          <button className={'barside-btn next' + (needFinish ? ' pulse' : '')} disabled={!canSwitchBarSide(s)} onClick={() => switchSide('finish')} title="Finishing counter">
+            Finish ›{introFinish && <small className="bs-tip">syrups &amp; toppings</small>}
+          </button>
         ) : (
-          <button className="barside-btn prev" disabled={!canSwitchBarSide(s)} onClick={() => { s.setBarSide('prep'); sfx.tap() }} title="Main prep counter">‹ Prep</button>
+          <button className="barside-btn prev" disabled={!canSwitchBarSide(s)} onClick={() => switchSide('prep')} title="Main prep counter">‹ Prep</button>
         )
       )}
     </>
