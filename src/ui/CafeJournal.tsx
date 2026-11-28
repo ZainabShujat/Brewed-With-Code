@@ -8,7 +8,7 @@ import { Money } from './Money'
 
 // The Café Journal (pause menu): this save's story so far. An overview, then every completed day in order;
 // pick one to re-read its report exactly as it was that evening.
-export function CafeJournal({ onBack }: { onBack: () => void }) {
+export function CafeJournal({ onBack, onReplay }: { onBack: () => void; onReplay?: () => void }) {
   const days = useJournal((j) => j.days), today = useDay((d) => d.day)
   const [open, setOpen] = useState<number | null>(null)
   const o = overview(days), rec = open === null ? null : days.find((r) => r.day === open) ?? null
@@ -46,7 +46,7 @@ export function CafeJournal({ onBack }: { onBack: () => void }) {
               </button>
             ))}
           </div>}
-      <button onClick={onBack}>Back</button>
+      <div className="row">{onReplay && <button onClick={onReplay}>Replay this café’s story</button>}<button onClick={onBack}>Back</button></div>
     </div>
   )
 }
