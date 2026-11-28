@@ -20,9 +20,13 @@ import { resumeSession } from '../systems/session'
 import { NewGame, LoadGame, continueGame, takeBoot, modeLabel } from './SaveMenu'
 import { latest, listSlots } from '../systems/saves'
 import { CafeJournal } from './CafeJournal'
+import { ModeSelect } from './opening/ModeSelect'
+import { useOpening } from './opening/store'
+import type { Mode } from '../systems/saves'
+import type { Difficulty } from '../systems/modes'
 
 // ── The game's front end: title screen → main menu → play, with a pause menu (Esc) ──────────
-export type Screen = 'title' | 'main' | 'howto' | 'settings' | 'credits' | 'playing' | 'paused' | 'creator' | 'newgame' | 'load' | 'journal'
+export type Screen = 'title' | 'main' | 'howto' | 'settings' | 'credits' | 'playing' | 'paused' | 'creator' | 'newgame' | 'load' | 'journal' | 'modes'
 
 const load = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const save = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
@@ -47,6 +51,9 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
   const [hq, setHq] = useState(quality.high)
   const realTime = useClock((st) => st.real), musicOn = useMusic((m) => m.on)
   const [pending, setPending] = useState<typeof PLAY[number] | null>(null), [firstRun, setFirstRun] = useState(false)
+  const [preset, setPreset] = useState<{ mode: Mode; diff?: Difficulty } | null>(null)
+  // the diorama shows only on the mode screen (and the camera goes back to the town when you leave it)
+  useEffect(() => { if (screen === 'modes') useOpening.getState().open(); else if (screen !== 'newgame') useOpening.getState().close() }, [screen])
 
   // title + menu screens: a still front view of the café (no sway: a moving camera made the menu stutter);
   // the game also draws at a calmer 20 fps here (see startLoop), so the laptop / phone stays cool. Any key / click continues
@@ -99,7 +106,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           <div className="tagline">a cosy café you run yourself</div>
           <div className="press">tap or press any key</div>
           {/* straight in: the town, at the crossroads facing your café (a first-timer makes a save first) */}
-          <button className="title-town" onClick={(e) => { e.stopPropagation(); if (latest()) continueGame(() => start(TOWN)); else setScreen('newgame') }}>Enter the town</button>
+          <button className="title-town" onClick={(e) => { e.stopPropagation(); if (latest()) continueGame(() => start(TOWN)); else setScreen('modes') }}>Enter the town</button>
         </div>
       )}
       {screen === 'title' && <button className="title-tutorial" onClick={(e) => { e.stopPropagation(); setScreen('howto') }}><Book size={18} /> Tutorial</button>}
@@ -111,8 +118,8 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
             <TitleBoard />
             {l ? <button className="tmb primary" data-act="continue" onClick={() => continueGame(() => start(PLAY[0]))}>
               <PlayTri size={22} /><span>Continue<small>{l.name || 'Kozie'} · {modeLabel(l.meta.mode)} · Day {l.day}</small></span></button>
-              : <button className="tmb primary" data-act="new" onClick={() => setScreen('newgame')}><PlayTri size={22} /><span>New Game</span></button>}
-            {l && <button className="tmb" data-act="new" onClick={() => setScreen('newgame')}><Spark size={22} /><span>New Game</span></button>}
+              : <button className="tmb primary" data-act="new" onClick={() => { setPreset(null); setScreen('modes') }}><PlayTri size={22} /><span>New Game</span></button>}
+            {l && <button className="tmb" data-act="new" onClick={() => { setPreset(null); setScreen('modes') }}><Spark size={22} /><span>New Game</span></button>}
             {l && <button className="tmb" data-act="town" onClick={() => continueGame(() => start(TOWN))}><PlayTri size={22} /><span>Enter the town<small>step out at the crossroads, facing your café</small></span></button>}
             <button className="tmb" data-act="load" onClick={() => setScreen('load')}><Load size={22} /><span>Load Game</span></button>
             <button className="tmb" data-act="howto" onClick={() => setScreen('howto')}><Book size={22} /><span>How to Play</span></button>
@@ -123,7 +130,8 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
         )
       })()}
 
-      {screen === 'newgame' && <NewGame onBack={() => setScreen('main')} />}
+      {screen === 'modes' && <ModeSelect onBack={() => setScreen('main')} onEnter={(m, d) => { setPreset({ mode: m, diff: d }); setScreen('newgame') }} />}
+      {screen === 'newgame' && <NewGame preset={preset ?? undefined} onBack={() => setScreen(preset ? 'modes' : 'main')} />}
       {screen === 'load' && <LoadGame onBack={() => setScreen('main')} play={() => start(PLAY[0])} />}
 
       {screen === 'paused' && (
