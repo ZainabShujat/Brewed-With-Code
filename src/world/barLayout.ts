@@ -23,8 +23,8 @@ export const BAR = {
   cup: [-0.1, TOP + 0.06, COUNTER.z - 0.3] as V3,     // your glass on its coaster
   pitcher: [0.42, TOP + 0.12, BZ] as V3,
   milks: [0.66, 0.88, 1.1], // (20 Nov) shifted left: with all three always out, the third covered the glass rack                           // milk bottles (x), front row
-  choc: [-0.48, TOP + 0.14, RZ] as V3,
-  kettle: [-0.16, TOP + 0.12, RZ] as V3,
+  choc: [-0.34, TOP + 0.14, RZ] as V3,
+  kettle: [-0.66, TOP + 0.12, RZ] as V3, // 29 Nov: was at -0.16, straight behind your glass from the bar camera; now by the machine
   shakers: { cocoa: 0.2, cinnamon: 0.44, sprinkles: 0.68 } as Record<string, number>, // back row (x)
   whip: [0.93, TOP + 0.17, RZ] as V3,
   syrups: [1.1, 1.24],

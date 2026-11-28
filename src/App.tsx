@@ -32,6 +32,7 @@ import { Customers, cafe as cafeLine } from './world/Customers'
 import { HoldRing } from './ui/HoldRing'
 import { FolkLineup, FolkGallery, SHOW_FOLK } from './world/Folk'
 import { StreetShop, PantryNote } from './ui/StreetShop'
+import { PantryPanel } from './ui/PantryPanel'
 import { ModeFade } from './ui/ModeFade'
 import { ViewBar } from './ui/ViewBar'
 import { SceneGuard } from './ui/Crash'
@@ -193,6 +194,7 @@ export default function App() {
       {playing && mode === 'pov' && <HoldRing />}
       {playing && (mode === 'walk' || mode === 'fp') && <StreetShop />}
       {playing && <PantryNote />}
+      {playing && !SNAP && <PantryPanel />}
       {/* the old ShopHud (order card + 'back behind the bar') is retired: Take order replaces it */}
       {playing && <CakeHud />}
       {SNAP && <Credits />}

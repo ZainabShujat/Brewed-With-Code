@@ -313,6 +313,19 @@ function Label({ text, y = -0.04, z = -0.18 }: { text: string; y?: number; z?: n
   return <Html zIndexRange={[19, 0]} position={[0, y, z]} center className="tag tool">{text}</Html>
 }
 
+// 29 Nov: the three bottles looked identical; each now wears a label (made once per milk)
+const LABELS = new Map<string, THREE.Material>()
+function milkLabel(milk: string, cap: string) {
+  let m = LABELS.get(milk); if (m) return m
+  const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d')!
+  x.fillStyle = cap; x.fillRect(0, 0, 512, 96); x.fillStyle = '#fff9ec'; x.fillRect(0, 8, 512, 4); x.fillRect(0, 84, 512, 4)
+  x.textAlign = 'center'; x.textBaseline = 'middle'; const word = milk.toUpperCase()
+  let fs = 58; x.font = `900 ${fs}px 'Trebuchet MS', sans-serif`; while (x.measureText(word).width > 150 && fs > 24) { fs -= 2; x.font = `900 ${fs}px 'Trebuchet MS', sans-serif` }
+  // the cylinder's u = 0.5 faces -z, the barista's camera: one big word there, and one on the back
+  x.fillText(word, 256, 52); x.fillText(word, 0, 52); x.fillText(word, 512, 52)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+  m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.6 }); LABELS.set(milk, m); return m
+}
 function MilkBottle({ x, milk, color, cap }: { x: number; milk: 'whole' | 'oat' | 'almond'; color: string; cap: string }) {
   const tilt = useRef<THREE.Group>(null), fly = useRef<THREE.Group>(null), stream = useRef<THREE.Mesh>(null), pouring = useRef(false), k = useRef(0)
   const at = useShop((st) => st.pitcher.at)
@@ -337,6 +350,8 @@ function MilkBottle({ x, milk, color, cap }: { x: number; milk: 'whole' | 'oat' 
         <mesh material={glass()}><cylinderGeometry args={[0.075, 0.075, 0.3, 18]} /></mesh>
         <mesh position={[0, -0.03, 0]} material={mat(color)}><cylinderGeometry args={[0.068, 0.068, 0.22, 18]} /></mesh>
         <mesh position={[0, 0.19, 0]} material={mat(cap)}><cylinderGeometry args={[0.045, 0.045, 0.06, 14]} /></mesh>
+        {/* the label: a band in the cap's colour with the milk's name, all the way round so it reads from any angle */}
+        <mesh position={[0, -0.01, 0]} material={milkLabel(milk, cap)}><cylinderGeometry args={[0.077, 0.077, 0.11, 24, 1, true]} /></mesh>
       </group></group>
       {picked && <mesh position={[0, -0.2, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat(C.butter, { emissive: C.butter })}><ringGeometry args={[0.09, 0.115, 24]} /></mesh>}
     </Hold>

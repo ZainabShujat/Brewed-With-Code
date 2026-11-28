@@ -1481,3 +1481,22 @@ body:has(.dio-ui) .clockchip { display: none !important; }
 .cm-done { border: 0; border-radius: 16px; padding: 11px 28px; background: #ff7fb6; color: #fff; font: 900 18px 'Trebuchet MS', sans-serif; box-shadow: 0 5px 0 #c4528a; cursor: pointer; }
 @media (max-width: 700px), (max-height: 500px) { .cm-page { gap: 8px; } .cm-panel { border-width: 3px; border-radius: 10px; } .cm-panel figcaption { font-size: 12px; padding: 4px 8px 5px; border-width: 2px; } .cm-panel figcaption::after { display: none; } }
 @media (prefers-reduced-motion: reduce) { .cm-panel { transition: opacity .3s ease; transform: none; } .cm-page.turning { animation: cm-fade .15s forwards; } }
+
+/* the pantry (29 Nov): a corner chip + the shelves */
+.pantry-chip { position: fixed; right: 16px; bottom: 84px; z-index: 31; display: flex; align-items: center; gap: 6px; padding: 6px 12px 6px 8px; border-radius: 999px; border: 2px solid #4a2560; background: #fff9ec; color: #4a2560; font: 700 14px 'Trebuchet MS', sans-serif; cursor: pointer; box-shadow: 0 3px 0 rgba(74,37,96,.2); }
+.pantry-chip b { min-width: 20px; height: 20px; border-radius: 10px; background: #f06a96; color: #fff; font-size: 12px; display: grid; place-items: center; padding: 0 5px; }
+.pantry-chip.low { animation: pp-nudge 2.4s ease-in-out 2; }
+.pantry-chip kbd { font: 700 11px 'Trebuchet MS', sans-serif; border: 1.5px solid #cdb8e6; border-radius: 5px; padding: 0 4px; color: #7a5a92; }
+@keyframes pp-nudge { 0%, 100% { transform: none } 10% { transform: translateY(-3px) } 20% { transform: none } }
+.pantry-panel { position: fixed; right: 16px; bottom: 130px; z-index: 32; width: min(340px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow-y: auto; background: #fff9ec; color: #4a2560; border: 3px solid #4a2560; border-radius: 16px; padding: 12px 14px; box-shadow: 0 10px 30px rgba(60,30,50,.3); font: 14px 'Trebuchet MS', sans-serif; scrollbar-width: thin; scrollbar-color: #cdb8e6 transparent; }
+.pantry-panel .pp-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; } .pantry-panel .pp-h b { font-size: 18px; } .pantry-panel .pp-h small { flex: 1; color: #8a6aa0; }
+.pantry-panel .pp-h button { border: 0; background: none; font-size: 22px; line-height: 1; color: #4a2560; cursor: pointer; }
+.pantry-panel h4 { margin: 10px 0 4px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #a47fe0; }
+.pp-row { display: grid; grid-template-columns: 22px 1fr 70px 56px; align-items: center; gap: 8px; padding: 3px 4px; border-radius: 8px; }
+.pp-row .pp-n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-bar { height: 7px; border-radius: 4px; background: #efe3d4; overflow: hidden; } .pp-bar i { display: block; height: 100%; border-radius: 4px; background: #7fc8a9; }
+.pp-v { text-align: right; font-weight: 700; font-size: 13px; }
+.pp-row.low { background: #fff0d6; } .pp-row.low .pp-bar i { background: #f7b733; } .pp-row.low .pp-v { color: #b7791f; }
+.pp-row.out { background: #ffe4ec; } .pp-row.out .pp-bar i { background: #f06a96; } .pp-row.out .pp-v { color: #d4365f; }
+.pp-foot { margin: 10px 0 0; font-size: 12px; color: #8a6aa0; }
+@media (max-width: 700px), (max-height: 500px) { .pantry-chip { bottom: 64px; right: 10px; padding: 4px 9px 4px 6px; font-size: 12px; } .pantry-panel { bottom: 104px; right: 10px; max-height: 62vh; } }

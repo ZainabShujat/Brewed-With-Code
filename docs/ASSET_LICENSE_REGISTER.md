@@ -14,7 +14,7 @@ The in-game credits list is `src/data/credits.ts`. Players open it from **Settin
 | Table for cafes and bars | 3D model | Andy.Honor, Sketchfab | CC BY 4.0 | Yes | **Yes** | `sketchfab/table/license.txt` | Yes |
 | Cup and Saucer | 3D model | stealth86, Sketchfab | CC BY 4.0 | Yes | **Yes** | `sketchfab/cup/license.txt` | Shipped, not loaded |
 | Coffee Syrup | 3D model | oparaskos, Sketchfab | CC BY 4.0 | Yes | **Yes** | `sketchfab/syrup/license.txt` | Shipped, not loaded |
-| Coffee Grinder | 3D model | Mateusz Woliński (jeandiz), Sketchfab | CC BY 4.0 | Yes | **Yes** | `sketchfab/grinder/license.txt` | Shipped, not loaded |
+| Coffee Grinder | 3D model | Mateusz Woliński (jeandiz), Sketchfab | CC BY 4.0 | Yes | **Yes** | `sketchfab/grinder/license.txt` | Yes |
 | Barista Equipment - Milk Pitcher | 3D model | xpehik, Sketchfab | CC BY 4.0 | Yes | **Yes** | `sketchfab/pitcher/license.txt` | Shipped, not loaded |
 | Cake Stand | 3D model | Sam_H, Sketchfab | CC BY 4.0 | Yes | **Yes** | `sketchfab/cakestand/license.txt` | Shipped, not loaded |
 | Food Kit 2.0 | 3D models | Kenney | CC0 | Yes | No | `foodkit/License.txt` | Yes |
@@ -62,7 +62,7 @@ Before a store build, check exact versions and transitive licences: `npx license
 
 - [ ] Record how the loading screen, title board, share image and icons were made. If an AI image tool made them, note the tool and its commercial-use terms.
 - [ ] Copy the licence pages for Quaternius, Kenney Suburban and Poly Haven into their folders as proof.
-- [ ] Decide whether to delete the 5 unused Sketchfab models and the unused fountain. They ship but aren't loaded; deleting them also shrinks the build.
+- [ ] Decide whether to delete the 4 unused Sketchfab models and the unused fountain. They ship but aren't loaded; deleting them also shrinks the build.
 - [ ] Run `license-checker` before any Google Play build.
 - [ ] Review the Claude Code and other tool terms and note the date.
 - [ ] Keep receipts if any paid asset is ever added.

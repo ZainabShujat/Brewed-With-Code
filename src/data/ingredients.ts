@@ -59,6 +59,11 @@ export const USE = {
   piping: { sugar: 20, cream: 20 },
   cakeTop: { strawberries: ['strawberries', 3], cherries: ['cherries', 3], sprinkles: ['sprinkles', 5], candles: ['candles', 4] } as Record<string, [IngredientId, number]>,
 }
+/** "running low" = about three uses left (three shots, three milky drinks, three bowls of batter…) */
+export const LOW: Record<IngredientId, number> = {
+  beans: 54, chocSauce: 60, milkWhole: 600, milkOat: 600, milkAlmond: 600, cream: 90, butter: 75, flour: 180, sugar: 120, eggs: 3,
+  jam: 90, sprinkles: 15, cocoa: 18, cinnamon: 6, strawberries: 9, cherries: 9, candles: 12,
+}
 export const milkId = (t: 'whole' | 'oat' | 'almond'): IngredientId => (t === 'oat' ? 'milkOat' : t === 'almond' ? 'milkAlmond' : 'milkWhole')
 export const fmt = (id: IngredientId, n: number) => { const u = INGREDIENTS[id].unit; n = Math.max(0, n)
   return u === 'pcs' ? `${Math.floor(n)}` : n >= 1000 ? `${+(n / 1000).toFixed(2)} ${u === 'g' ? 'kg' : 'L'}` : `${Math.round(n)} ${u}` }

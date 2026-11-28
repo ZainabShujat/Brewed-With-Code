@@ -1,6 +1,8 @@
 import { useDrawers, type DrawerId } from '../systems/drawers'
 import { BAR } from './barLayout'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useShop } from '../systems/shop'
 import { HQ } from './Lighting'
 import * as THREE from 'three'
 import { Html } from '@react-three/drei'
@@ -195,7 +197,7 @@ function CounterTop() {
       {/* espresso machine: a real two-group machine, facing the barista (-z) */}
       {/* the real espresso machine (Sketchfab, CC BY: KWojcik), with a grinder beside it */}
       <Model name="sf:espresso" fit={0.85} pos={BAR.machine} rot={[0, Math.PI, 0]} />
-      <Model name="sf:grinder" fit={0.5} pos={BAR.grinder} />
+      <Grinder />
       <Steam pos={[BAR.machine[0], y + 0.9, BAR.machine[2]]} />
       <group position={[-1.6, y, z - 0.05]} visible={false}>
         {/* brushed-steel body with a pastel enamel side panel, sitting on short feet */}
@@ -330,3 +332,28 @@ export function Interior({ cutaway, pov, only = '' }: { cutaway: boolean; pov: b
 }
 
 export { Puck }
+
+// the grinder (29 Nov): every shot uses 18 g of fresh beans, so while a shot is pulled the grinder whirs,
+// shivers and drops a little stream of grounds: it's why it sits beside the machine
+function Grinder() {
+  const g = useRef<THREE.Group>(null), grounds = useRef<THREE.InstancedMesh>(null), k = useRef(0)
+  const o = useMemo(() => new THREE.Object3D(), [])
+  const seeds = useMemo(() => Array.from({ length: 14 }, (_, i) => ({ dx: (Math.sin(i * 12.9) * 0.5) * 0.03, dz: (Math.cos(i * 7.3) * 0.5) * 0.03, ph: i / 14 })), [])
+  useFrame(({ clock }, dt) => {
+    const on = useShop.getState().pulling; k.current += ((on ? 1 : 0) - k.current) * Math.min(1, dt * 10)
+    const t = clock.elapsedTime, w = k.current
+    if (g.current) { g.current.position.set(BAR.grinder[0] + Math.sin(t * 90) * 0.004 * w, BAR.grinder[1] + Math.abs(Math.sin(t * 70)) * 0.003 * w, BAR.grinder[2]); g.current.rotation.y = Math.sin(t * 60) * 0.012 * w }
+    const m = grounds.current; if (!m) return
+    m.visible = w > 0.05
+    seeds.forEach((s, i) => { const f = (t * 1.6 + s.ph) % 1
+      o.position.set(BAR.grinder[0] + s.dx, BAR.grinder[1] + 0.2 - f * 0.16, BAR.grinder[2] - 0.12 + s.dz); o.scale.setScalar(w * (1 - f * 0.4)); o.updateMatrix(); m.setMatrixAt(i, o.matrix) })
+    m.instanceMatrix.needsUpdate = true
+  })
+  return (
+    <>
+      <group ref={g} position={BAR.grinder}><Model name="sf:grinder" fit={0.5} pos={[0, 0, 0]} /></group>
+      <instancedMesh ref={grounds} args={[GROUND_GEO, GROUND_MAT, 14]} visible={false} frustumCulled={false} />
+    </>
+  )
+}
+const GROUND_GEO = new THREE.SphereGeometry(0.006, 5, 4), GROUND_MAT = new THREE.MeshStandardMaterial({ color: '#5b3a24', roughness: 1 })

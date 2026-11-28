@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { INGREDIENTS, packAmount, packPrice, PACKS, levelFromStars, STORE_NAME, fmt, type IngredientId, type PackKind } from '../data/ingredients'
+import { INGREDIENTS, packAmount, packPrice, PACKS, levelFromStars, STORE_NAME, fmt, LOW, type IngredientId, type PackKind } from '../data/ingredients'
 import { useDay } from './day'
 
 // The café's pantry: what you have of every ingredient (saved). Making orders uses it up; the shops on the street
@@ -62,3 +62,15 @@ if (typeof window !== 'undefined') (window as unknown as { __pantry: typeof useP
 // save a moment after the pantry changes (not every frame while you pour)
 let saveT: ReturnType<typeof setTimeout> | null = null
 usePantry.subscribe(() => { if (saveT || typeof localStorage === 'undefined') return; saveT = setTimeout(() => { saveT = null; usePantry.getState().save() }, 1500) })
+
+/** what's running low right now (about three uses left, but not yet out) */
+export const lowList = (stock: Stock) => (Object.keys(LOW) as IngredientId[]).filter((id) => stock[id] < LOW[id])
+// a heads-up the moment something drops below "low" (once per crossing, not every pour)
+if (typeof window !== 'undefined') {
+  let prev = new Set(lowList(usePantry.getState().stock))
+  usePantry.subscribe((st) => {
+    const now2 = new Set(lowList(st.stock)), fresh = [...now2].filter((id) => !prev.has(id)); prev = now2
+    const id = fresh[0]; if (!id || st.stock[id] <= 0) return
+    const i = INGREDIENTS[id]; usePantry.setState({ note: { text: `Running low on ${i.label}: ${fmt(id, st.stock[id])} left. Restock at ${STORE_NAME[i.store]}`, t: now() } })
+  })
+}
