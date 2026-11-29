@@ -150,19 +150,37 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
       {screen === 'load' && <LoadGame onBack={() => setScreen('main')} play={() => start(PLAY[0])} />}
 
       {screen === 'paused' && (
-        <div className="panel">
+        <div className="panel pause-panel">
           <div className="logo small">Paused</div>
           <button className="big" onClick={() => setScreen('playing')}><b>Resume</b><span>back to where you were</span></button>
-          <div className="row">{PLAY.map((p) => <button key={p.title} className={p.id === mode && !p.spawn ? 'on' : ''} onClick={() => start(p)}>{p.title}</button>)}</div>
-          <div className="row">
-            <button onClick={() => setScreen('creator')}>Your character</button>
-            <button onClick={() => setScreen('howto')}>How to play</button>
-            <button data-act="journal" onClick={() => setScreen('journal')}><Glyph e="" /> Café Journal</button>
-            <button data-act="book" onClick={() => useBook.getState().show()}><Glyph e="" /> Recipe Book</button>
-            <button data-act="todaymenu" onClick={() => useTodayMenu.getState().ask(() => {})}><Glyph e="" /> Today's Menu</button>
-            <button onClick={() => setScreen('settings')}>Settings</button>
-            <button onClick={() => { useShop.getState().openShop(false); setScreen('main') }}>Main menu</button>
-            <button onClick={() => { useShop.getState().openShop(false); setMode('exterior'); setScreen('title') }}>Title screen</button>
+          <div className="pm-sec">
+            <div className="pm-h">Stations &amp; Places</div>
+            <div className="row">
+              <button className={mode === 'walk' ? 'on' : ''} onClick={() => start(PLAY[0])}>Café Floor</button>
+              <button className={mode === 'pov' ? 'on' : ''} onClick={() => { setMode('pov'); setScreen('playing') }}>Coffee Bar</button>
+              <button className={mode === 'kitchen' ? 'on' : ''} onClick={() => { setMode('kitchen'); setScreen('playing') }}>Kitchen</button>
+              <button className={mode === 'cake' ? 'on' : ''} data-act="cake-shortcut" onClick={() => { autoFullscreen(); setMode('cake'); setScreen('playing') }}>Cake Station</button>
+              <button className={mode === 'dollhouse' ? 'on' : ''} onClick={() => start(PLAY[3])}>Dollhouse</button>
+              <button onClick={() => start(TOWN)}>Town</button>
+            </div>
+          </div>
+          <div className="pm-sec">
+            <div className="pm-h">Café</div>
+            <div className="row">
+              <button data-act="todaymenu" onClick={() => useTodayMenu.getState().ask(() => {})}><Glyph e="" /> Today's Menu</button>
+              <button data-act="book" onClick={() => useBook.getState().show()}><Glyph e="" /> Recipe Book</button>
+              <button data-act="journal" onClick={() => setScreen('journal')}><Glyph e="" /> Café Journal</button>
+              <button onClick={() => setScreen('howto')}>How to play</button>
+            </div>
+          </div>
+          <div className="pm-sec">
+            <div className="pm-h">Game</div>
+            <div className="row">
+              <button onClick={() => setScreen('creator')}>Your character</button>
+              <button onClick={() => setScreen('settings')}>Settings</button>
+              <button onClick={() => { useShop.getState().openShop(false); setScreen('main') }}>Main menu</button>
+              <button onClick={() => { useShop.getState().openShop(false); setMode('exterior'); setScreen('title') }}>Title screen</button>
+            </div>
           </div>
         </div>
       )}

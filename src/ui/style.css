@@ -1515,3 +1515,9 @@ body:has(.dio-ui) .clockchip { display: none !important; }
 .bs-tip { display: block; font: 700 10px 'Trebuchet MS', sans-serif; opacity: .85; margin-top: 2px; }
 .phone .tag.tool { font-size: 9px; padding: 1px 5px; }
 @media (max-height: 520px) { .phone .ticket { max-height: 46vh; overflow-y: auto; } }
+/* ── Pause menu declutter ── */
+.gmenu .pause-panel { background: rgba(42,24,48,.82); padding: 16px 18px; border-radius: 22px; gap: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.pm-sec { display: flex; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px solid rgba(255,246,238,.12); }
+.pm-h { font: 800 10px 'Trebuchet MS', sans-serif; letter-spacing: 1.4px; text-transform: uppercase; color: #f3dcff; opacity: .75; }
+.gmenu .pause-panel .row button { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; box-shadow: 0 3px 0 #c4528a; }
+@media (max-height: 520px) { .gmenu .pause-panel { padding: 10px 12px; gap: 6px; } .pm-sec { gap: 3px; padding-top: 4px; } }
