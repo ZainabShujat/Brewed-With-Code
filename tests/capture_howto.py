@@ -8,10 +8,10 @@ from PIL import Image
 
 URL = sys.argv[1] if len(sys.argv) > 1 else 'http://localhost:5180/play.html?snap'
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'howto'); os.makedirs(OUT, exist_ok=True)
-HIDE = '.hud,.modes,.clockchip,.musicbtn,.lookhint,.lookchip,.fps,.viewbar,.fullscreenbtn,.menubtn,.dayclock,.dayopen,.coins,.takeorder,.wd-prompt,.creditsbtn,.ticket,.brew-next,.tut,.navtut,.cake-card,.navstop,.recipe{display:none!important}'
+HIDE = '.hud,.modes,.clockchip,.musicbtn,.lookhint,.lookchip,.fps,.viewbar,.fullscreenbtn,.menubtn,.dayclock,.dayopen,.coins,.takeorder,.wd-prompt,.creditsbtn,.ticket,.brew-next,.tut,.navtut,.cake-card,.navstop,.recipe,.topbar,.goal-line,.tour-panel,.pantry-chip,.pantry-panel,.toast-alert,.barside-btn{display:none!important}'
 
 with sync_playwright() as p:
-    br = p.chromium.launch(channel='msedge'); pg = br.new_page(viewport={'width': 1280, 'height': 720}); pg.set_default_timeout(120000)
+    br = p.chromium.launch(channel='chrome'); pg = br.new_page(viewport={'width': 1280, 'height': 720}); pg.set_default_timeout(120000)
     pg.goto(URL); pg.wait_for_function('!!window.__game && !!window.game', timeout=90000); pg.wait_for_timeout(2500)
     pg.add_style_tag(content=HIDE)
     E = lambda js: pg.evaluate(js)

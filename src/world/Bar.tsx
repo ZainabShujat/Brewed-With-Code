@@ -10,7 +10,7 @@ import { mat, glass } from './mats'
 import { Html } from '@react-three/drei'
 import { useGame } from '../systems/store'
 import { useDay } from '../systems/day'
-import { Grab, DropTarget, Hold } from '../systems/drag'
+import { Grab, DropTarget, Hold, type DragBounds } from '../systems/drag'
 import { RBox } from './Soft'
 import { Model } from './Models'
 import { SHOT_FILL, textureOf, FULL } from '../systems/shop'
@@ -20,6 +20,8 @@ import { shotTarget, want, judgeShot, judgeGrind, judgeSteam, judgeFill, STEAM_Z
 import { liquidMat, surfaceTex, Surface, Stream, WhipSpiral, useCupGeometry, ceramic } from './Liquid'
 import { barSoundsTick, barSoundsStop } from '../systems/barSounds'
 import { preloadBarSounds } from '../systems/sound'
+import { useBin } from '../systems/bin'
+import { useTour, TOUR_STEPS, type TourStepId } from '../systems/tour'
 
 // The playable bar. Coordinates are the counter's local space (the Counter group in Interior).
 // Every station is clickable: R3F casts a ray from the mouse into the scene (raycasting) and
@@ -27,6 +29,7 @@ import { preloadBarSounds } from '../systems/sound'
 // every position comes from ./barLayout (measured from the real machine), so nothing drifts out of line
 export const CUP_AT = BAR.cup
 export const cupPos = (side: 'prep' | 'finish'): [number, number, number] => (side === 'finish' ? FINISH_CUP : BAR.cup)
+export const BAR_DRAG_BOUNDS: DragBounds = { boxes: [[-2.65, -3.85, 3.05, -2.55], [2.55, -5.85, 3.85, -2.55]] }
 void BAR_FINISH_VIEW
 // real-world glass sizes, in proportion to the machine: large ≈ 46 cm here, small ≈ 31 cm (readable from the barista camera, still well under the machine)
 const CUP_SCALE = 0.7 // (large; small and medium scale down from this)
@@ -322,7 +325,8 @@ function OnePour({ p }: { p: Pour }) {
 // always labelled in the barista view, guide on or off
 function BarPartTags() {
   const pov = useGame((s) => s.mode === 'pov')
-  if (!pov) return null
+  const tourOn = useTour((t) => t.active)
+  if (!pov || tourOn) return null
   const tag = (text: string, at: [number, number, number], k: string) => <Html key={k} zIndexRange={[19, 0]} position={at} center style={{ pointerEvents: 'none' }}><div className={'barpart ' + k}>{text}</div></Html>
   return <group>
     {/* each tag sits on the very spot you click for that part (the same points as the Hold / Grab targets) */}
@@ -332,11 +336,9 @@ function BarPartTags() {
     {tag('hold to STEAM', [WAND[0] - 0.22, TOP + 0.52, WAND[2]], 'steam')}
   </group>
 }
-// a small floating label under each tool, only in the barista view
-function Label({ text, y = -0.04, z = -0.18 }: { text: string; y?: number; z?: number }) {
-  const pov = useGame((s) => s.mode === 'pov')
-  if (!pov) return null
-  return <Html zIndexRange={[19, 0]} position={[0, y, z]} center className="tag tool">{text}</Html>
+// Hover/tap tips in Grab + ActionTag on the active step replace permanent 3D floating tags
+function Label({ text: _text, y: _y = -0.04, z: _z = -0.18 }: { text: string; y?: number; z?: number }) {
+  return null
 }
 
 // 29 Nov: the three bottles looked identical; each now wears a label (made once per milk)
@@ -404,7 +406,7 @@ function Caddy() {
 function Shaker({ x, label, text, labelY = -0.14, color, at }: { x: number; label: string; text?: string; labelY?: number; color: string; onClick?: () => void; at?: [number, number, number] }) {
   const size = useShop((st) => st.drink.size), home: [number, number, number] = at ?? [x, TOP + 0.13, RZ]
   return (
-    <Grab id={label} tip={`${text ?? label}: click, then hold over your glass to shake`} pos={home} size={[0.22, 0.32, 0.22]} drops={{ cup: () => startShake(label as Topping) }} holdDrops={['cup']}>
+    <Grab id={label} tip={`${text ?? label}: click, then hold over your glass to shake`} pos={home} size={[0.22, 0.32, 0.22]} bounds={BAR_DRAG_BOUNDS} drops={{ cup: () => startShake(label as Topping) }} holdDrops={['cup']}>
       <Flyer kind="sprinkle" tag={label} home={home} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
         <mesh position={[0, -0.02, 0]} material={glass()}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
         <mesh position={[0, -0.04, 0]} material={mat(color)}><cylinderGeometry args={[0.054, 0.054, 0.12, 16]} /></mesh>
@@ -448,7 +450,7 @@ export function Bar() {
         {[-0.47, 0.47].map((x) => <RBox key={x} size={[0.04, 0.54, 0.34]} pos={[x, 0.25, 0]} color={C.wood} r={0.012} />)}
       </group>
       {(['small', 'medium', 'large'] as const).map((sz, i) => (
-        <Grab key={sz} id={`cups-${sz}`} tip={`${sz} glass: click to pick up, then click the coaster`} pos={[BAR.shelf.stacks[i], TOP + 0.02, RZ + 0.08]} size={[0.2, 0.46, 0.26]} onClick={() => s().takeCup(sz)} drops={{ cup: () => s().takeCup(sz) }}>
+        <Grab key={sz} id={`cups-${sz}`} tip={`${sz} glass: click to pick up, then click the coaster`} pos={[BAR.shelf.stacks[i], TOP + 0.02, RZ + 0.08]} size={[0.2, 0.46, 0.26]} bounds={BAR_DRAG_BOUNDS} onClick={() => s().takeCup(sz)} drops={{ cup: () => s().takeCup(sz) }}>
           {[0, 1, 2].map((k) => <mesh key={k} geometry={GLASS_GEO} material={GLASS_STACK} position={[0, 0.2 * SIZE_K[sz] + k * 0.055, 0]} rotation={[Math.PI, 0, 0]} scale={[0.5 * SIZE_K[sz], 0.62 * SIZE_K[sz], 0.5 * SIZE_K[sz]]} />)}
           <Html position={[0, -0.04, 0.16]} center zIndexRange={[4, 0]} style={{ pointerEvents: 'none' }}><div className="sizetag">{sz[0].toUpperCase()}</div></Html>
         </Grab>
@@ -458,7 +460,7 @@ export function Bar() {
       {milkOut('oat') && <MilkBottle x={BAR.milks[1]} milk="oat" color="#eedcb8" cap="#c9a24a" />}
       {milkOut('almond') && <MilkBottle x={BAR.milks[2]} milk="almond" color="#f2e6d2" cap="#9a6a4a" />}
       {/* steel pitcher: steam the milk */}
-      {<Grab id="milk" tip="milk jug: pick it up (drag it under the steam wand, or over your glass to pour)" pos={pHome} size={[0.3, 0.36, 0.32]} drops={{ cup: startMilkPour, wand: () => s().placePitcher('wand'), pitcherHome: () => s().placePitcher('home') }} holdDrops={steamed ? ['cup'] : []}>{/* only steamed milk auto-pours: carrying it to the wand past your glass mustn't start a pour */}
+      {<Grab id="milk" tip="milk jug: pick it up (drag it under the steam wand, or over your glass to pour)" pos={pHome} size={[0.3, 0.36, 0.32]} bounds={BAR_DRAG_BOUNDS} carryY={0.55} spoutOffset={[-0.085, 0, 0]} drops={{ cup: startMilkPour, wand: () => s().placePitcher('wand'), pitcherHome: () => s().placePitcher('home') }} holdDrops={steamed ? ['cup'] : []}>{/* only steamed milk auto-pours: carrying it to the wand past your glass mustn't start a pour */}
         <Flyer kind="milk" home={pHome} act="tilt" side={SPOUT.milk.side} above={pourAbove(size)}>
           <PitcherLevel />
           <SteamGauge />
@@ -471,7 +473,7 @@ export function Bar() {
       </Grab>}
       {/* the prep bases caddy (back row): matcha, chai, chocolate sauce */}
       <Caddy />
-      <Grab id="matcha" tip="matcha powder: click or drag onto your glass" pos={PREP_BASES.matcha} size={[0.2, 0.3, 0.2]}
+      <Grab id="matcha" tip="matcha powder: click or drag onto your glass" pos={PREP_BASES.matcha} size={[0.2, 0.3, 0.2]} bounds={BAR_DRAG_BOUNDS}
         onClick={() => s().addBase('matcha')} drops={{ cup: () => s().addBase('matcha') }}>
         <Flyer kind="sprinkle" tag="matcha" home={PREP_BASES.matcha} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
           <mesh position={[0, -0.02, 0]} material={mat('#6fa864')}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
@@ -479,7 +481,7 @@ export function Bar() {
           <Label text="matcha" y={-0.14} z={-0.12} />
         </Flyer>
       </Grab>
-      <Grab id="chai" tip="chai spice: click or drag onto your glass" pos={PREP_BASES.chai} size={[0.2, 0.3, 0.2]}
+      <Grab id="chai" tip="chai spice: click or drag onto your glass" pos={PREP_BASES.chai} size={[0.2, 0.3, 0.2]} bounds={BAR_DRAG_BOUNDS}
         onClick={() => s().addBase('chai')} drops={{ cup: () => s().addBase('chai') }}>
         <Flyer kind="sprinkle" tag="chai" home={PREP_BASES.chai} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
           <mesh position={[0, -0.02, 0]} material={mat('#b87a46')}><cylinderGeometry args={[0.06, 0.06, 0.18, 16]} /></mesh>
@@ -489,13 +491,13 @@ export function Bar() {
       </Grab>
       <HandShake />
       {/* chocolate sauce (prep base) + hot-water kettle */}
-      {inDrawer('choc') && <Grab id="choc" tip="chocolate sauce: pick it up, then your glass" pos={CHOC_AT} size={[0.18, 0.32, 0.18]} onClick={() => { s().choc(); useDrawers.getState().close() }} drops={{ cup: () => { s().choc(); useDrawers.getState().close() } }}>
+      {inDrawer('choc') && <Grab id="choc" tip="chocolate sauce: pick it up, then your glass" pos={CHOC_AT} size={[0.18, 0.32, 0.18]} bounds={BAR_DRAG_BOUNDS} onClick={() => { s().choc(); useDrawers.getState().close() }} drops={{ cup: () => { s().choc(); useDrawers.getState().close() } }}>
         <Flyer kind="choc" home={CHOC_AT} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
           <mesh material={mat('#5a3424', { rough: 0.3 })}><cylinderGeometry args={[0.055, 0.06, 0.22, 16]} /></mesh>
           <mesh position={[0, 0.14, 0]} material={mat('#3b1d12')}><coneGeometry args={[0.035, 0.07, 10]} /></mesh>
         </Flyer>
       </Grab>}
-      {need.water && <Grab id="water" tip="hot water: click, then click your glass" pos={BAR.kettle} size={[0.3, 0.3, 0.26]} onClick={() => s().water()} drops={{ cup: () => s().water() }}>
+      {need.water && <Grab id="water" tip="hot water: click, then click your glass" pos={BAR.kettle} size={[0.3, 0.3, 0.26]} bounds={BAR_DRAG_BOUNDS} carryY={0.5} spoutOffset={[-0.12, 0, 0]} onClick={() => s().water()} drops={{ cup: () => s().water() }}>
         <Flyer kind="water" home={BAR.kettle} act="tilt" side={SPOUT.water.side} above={pourAbove(size, 'water')}>
           <mesh material={mat(C.steel)}><cylinderGeometry args={[0.08, 0.1, 0.16, 20]} /></mesh>
           <mesh position={[0, 0.09, 0]} material={mat(C.steel)}><sphereGeometry args={[0.08, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
@@ -504,7 +506,6 @@ export function Bar() {
       </Grab>}
       {/* espresso machine (pull a shot). Its hold box starts ABOVE the shot glass: it used to swallow clicks on the glass under it, so
           trying to pick up the shot pulled more espresso instead (playtest 19 Nov) */}
-      <BarPartTags />
       <Hold id="machine" tip="espresso machine: hold to pull a shot" pos={[MACHINE.x - 0.05, TOP + 0.62, MACHINE.z]} size={[0.4, 0.7, 0.62]}
         onStart={() => { pullT0 = performance.now(); useShop.setState({ pulling: true, hint: '' }) }}
         onEnd={() => {
@@ -521,7 +522,7 @@ export function Bar() {
         onHold={(dt) => s().grindTick(dt)} />
       <SteamWand />
       {/* the shot glass: fills under the machine, then is poured into your glass */}
-      <Grab id="shotglass" tip="shot glass: pick it up, then your glass" pos={SHOT_HOME} size={[0.26, 0.28, 0.3]} drops={{ cup: () => s().pourShotGlass() }}>
+      <Grab id="shotglass" tip="shot glass: pick it up, then your glass" pos={SHOT_HOME} size={[0.26, 0.28, 0.3]} bounds={BAR_DRAG_BOUNDS} carryY={0.5} drops={{ cup: () => s().pourShotGlass() }}>
         <Flyer kind="shot" home={SHOT_HOME} act="tilt" side={SPOUT.shot.side} above={pourAbove(size, 'shot')}>
           <mesh material={glass()}><cylinderGeometry args={[0.04, 0.034, 0.1, 16, 1, true]} /></mesh>
           <mesh position={[0, -0.05, 0]} material={glass()}><cylinderGeometry args={[0.034, 0.034, 0.008, 16]} /></mesh>
@@ -534,7 +535,7 @@ export function Bar() {
       {WING_SYRUPS.map((sy, idx) => {
         const pos: [number, number, number] = [3.60, TOP + 0.14, sy.z]
         return (
-          <Grab key={sy.id} id={`syrup-${sy.id}`} tip={`${sy.label} syrup: click or drag onto your glass`} pos={pos} size={[0.16, 0.38, 0.16]}
+          <Grab key={sy.id} id={`syrup-${sy.id}`} tip={`${sy.label} syrup: click or drag onto your glass`} pos={pos} size={[0.16, 0.38, 0.16]} bounds={BAR_DRAG_BOUNDS}
             onClick={() => s().addSyrup(sy.id)} drops={{ cup: () => s().addSyrup(sy.id) }}>
             <Flyer kind="choc" tag={`syrup-${sy.id}`} home={pos} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
               <group rotation={[0, -Math.PI / 2, 0]}><Model name="sf:syrup" fit={0.36} pos={[0, -0.18, 0]} /></group>
@@ -544,7 +545,7 @@ export function Bar() {
           </Grab>
         )
       })}
-      <Grab id="drizzle-caramel" tip="caramel drizzle: click or drag onto your glass" pos={WING_MID.caramelDrizzle} size={[0.18, 0.32, 0.18]}
+      <Grab id="drizzle-caramel" tip="caramel drizzle: click or drag onto your glass" pos={WING_MID.caramelDrizzle} size={[0.18, 0.32, 0.18]} bounds={BAR_DRAG_BOUNDS}
         onClick={() => s().addDrizzle('caramel')} drops={{ cup: () => s().addDrizzle('caramel') }}>
         <Flyer kind="choc" tag="drizzle-caramel" home={WING_MID.caramelDrizzle} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
           <mesh material={mat('#c97a28', { rough: 0.3 })}><cylinderGeometry args={[0.055, 0.06, 0.22, 16]} /></mesh>
@@ -552,7 +553,7 @@ export function Bar() {
           <Label text="caramel" y={-0.15} z={0} />
         </Flyer>
       </Grab>
-      <Grab id="drizzle-chocolate" tip="chocolate drizzle: click or drag onto your glass" pos={WING_MID.chocDrizzle} size={[0.18, 0.32, 0.18]}
+      <Grab id="drizzle-chocolate" tip="chocolate drizzle: click or drag onto your glass" pos={WING_MID.chocDrizzle} size={[0.18, 0.32, 0.18]} bounds={BAR_DRAG_BOUNDS}
         onClick={() => s().addDrizzle('chocolate')} drops={{ cup: () => s().addDrizzle('chocolate') }}>
         <Flyer kind="choc" tag="drizzle-chocolate" home={WING_MID.chocDrizzle} act="invert" side={0} above={glassTop(size) + CHOC_ABOVE}>
           <mesh material={mat('#5a3424', { rough: 0.3 })}><cylinderGeometry args={[0.055, 0.06, 0.22, 16]} /></mesh>
@@ -560,14 +561,14 @@ export function Bar() {
           <Label text="choc" y={-0.15} z={0} />
         </Flyer>
       </Grab>
-      {topOut('whipped') && <Grab id="whipped" tip="whipped cream: pick it up, then your glass" pos={WING_MID.whipped} size={[0.16, 0.38, 0.16]} onClick={() => { s().top('whipped'); useDrawers.getState().close() }} drops={{ cup: () => { s().top('whipped'); useDrawers.getState().close() } }}>
+      {topOut('whipped') && <Grab id="whipped" tip="whipped cream: pick it up, then your glass" pos={WING_MID.whipped} size={[0.16, 0.38, 0.16]} bounds={BAR_DRAG_BOUNDS} onClick={() => { s().top('whipped'); useDrawers.getState().close() }} drops={{ cup: () => { s().top('whipped'); useDrawers.getState().close() } }}>
         <Flyer kind="whip" home={WING_MID.whipped} act="invert" side={0} above={glassTop(size) + 0.25}>
           <mesh material={mat(C.white)}><cylinderGeometry args={[0.05, 0.05, 0.26, 16]} /></mesh>
           <mesh position={[0, 0.16, 0]} material={mat(C.steel)}><coneGeometry args={[0.035, 0.07, 10]} /></mesh>
           <Label text="whip" y={-0.16} z={0} />
         </Flyer>
       </Grab>}
-      <Grab id="marshmallow" tip="marshmallows: click or drag onto your glass" pos={WING_MID.marshmallow} size={[0.18, 0.3, 0.18]}
+      <Grab id="marshmallow" tip="marshmallows: click or drag onto your glass" pos={WING_MID.marshmallow} size={[0.18, 0.3, 0.18]} bounds={BAR_DRAG_BOUNDS}
         onClick={() => s().top('marshmallow')} drops={{ cup: () => s().top('marshmallow') }}>
         <Flyer kind="sprinkle" tag="marshmallow" home={WING_MID.marshmallow} act="shake" side={Math.sin(SHAKE_TILT) * SHAKE_MOUTH} above={glassTop(size) + SHAKE_ABOVE}>
           <mesh position={[0, -0.02, 0]} material={glass()}><cylinderGeometry args={[0.065, 0.065, 0.18, 16]} /></mesh>
@@ -582,18 +583,25 @@ export function Bar() {
         <mesh position={[0, -0.03, 0]} material={mat(C.plum)}><cylinderGeometry args={[0.1, 0.11, 0.03, 16]} /></mesh>
         <mesh position={[0, 0.01, 0]} material={mat(C.butter, { rough: 0.25 })}><sphereGeometry args={[0.08, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} /></mesh>
       </Grab>
-      {/* drop targets: the cup on its saucer, and the pitcher (for milk bottles) */}
-      <DropTarget id="cup" pos={[cupAt[0], TOP + 0.01, cupAt[2]]} r={0.26} />
+      {/* counter café bin: drag glass here or tap to discard safely */}
+      <Grab id="bar-bin" tip="café bin: drag or click to discard unfinished drink" pos={BAR.bin} size={[0.26, 0.3, 0.26]} onClick={() => useBin.getState().requestDiscard('drink')}>
+        <mesh position={[0, 0.02, 0]} material={mat(C.plum)}><cylinderGeometry args={[0.11, 0.085, 0.22, 16]} /></mesh>
+        <mesh position={[0, 0.13, 0]} material={mat(C.cream)}><torusGeometry args={[0.11, 0.015, 8, 16]} /></mesh>
+        <Label text="bin" y={-0.14} z={0} />
+      </Grab>
+      {/* drop targets: the cup opening/rim (or empty coaster), and the pitcher (for milk bottles) */}
+      <DropTarget id="cup" pos={[cupAt[0], hasCup ? cupAt[1] + glassTop(size) : TOP + 0.01, cupAt[2]]} r={0.3} />
       <DropTarget id="pitcherHome" pos={[BAR.pitcher[0], TOP + 0.01, BAR.pitcher[2]]} r={0.2} />
       <DropTarget id="wand" pos={[WAND[0], TOP + 0.01, WAND[2]]} r={0.22} />
       <DropTarget id="pass" pos={[BAR.pass[0], TOP + 0.01, BAR.pass[2]]} r={0.3} />
+      <DropTarget id="bin" pos={[BAR.bin[0], TOP + 0.01, BAR.bin[2]]} r={0.28} />
       {/* your cup on a saucer (moves between prep and finishing coasters) */}
       <mesh position={[cupAt[0], TOP + 0.005, cupAt[2]]} material={mat(C.cream)}><cylinderGeometry args={[0.17, 0.15, 0.02, 28]} /></mesh>
-      <Grab id="glass" tip="your glass: pick it up, put it on the pass (the bell) to serve" pos={cupAt} size={[0.4, 0.72, 0.4]} disabled={!hasCup} drops={{ pass: () => s().serve() }}>
+      <Grab id="glass" tip="your glass: drag to the pass to serve, or to the bin to restart" pos={cupAt} size={[0.4, 0.72, 0.4]} bounds={BAR_DRAG_BOUNDS} disabled={!hasCup} drops={{ pass: () => s().serve(), bin: () => useBin.getState().requestDiscard('drink') }}>
         <Cup /><Warmup />
       </Grab>
       <HandPour />
-      <StationMats />
+      <BarTourGuide />
       <Guide />
     </group>
   )
@@ -775,6 +783,53 @@ function ActionTag() {
 }
 // ── the guide: a bouncing arrow over the one thing to do next, and a glowing ring where it goes ──
 const GLOW = new THREE.MeshStandardMaterial({ color: '#ffd166', emissive: '#ffb300', emissiveIntensity: 1.2, transparent: true, opacity: 0.9, depthWrite: false })
+
+const TOUR_SPOTS: Partial<Record<TourStepId, { at: V3; r: number }>> = {
+  glasses: { at: [BAR.shelf.x, TOP + 0.56, RZ + 0.08], r: 0.42 },
+  milks: { at: [BAR.milks[1], TOP + 0.36, BZ], r: 0.34 },
+  extras: { at: [PREP_BASES.matcha[0], TOP + 0.30, RZ], r: 0.38 },
+  mat: { at: [BAR.cup[0], TOP + 0.05, BAR.cup[2]], r: 0.24 },
+  machine: { at: [MACHINE.x, TOP + 0.85, MACHINE.z], r: 0.36 },
+  grinder: { at: [BAR.grinder[0], TOP + 0.50, BAR.grinder[2]], r: 0.30 },
+  syrups: { at: [3.60, TOP + 0.42, -4.83], r: 0.45 },
+  cream: { at: [3.28, TOP + 0.42, -3.90], r: 0.34 },
+  shakers: { at: [3.60, TOP + 0.40, -3.45], r: 0.45 },
+}
+
+function BarTourGuide() {
+  const pov = useGame((s) => s.mode === 'pov')
+  const active = useTour((t) => t.active)
+  const stepIdx = useTour((t) => t.step)
+  const arrow = useRef<THREE.Group>(null)
+  const ring = useRef<THREE.Mesh>(null)
+  useEffect(() => { if (pov) useTour.getState().startIfNeeded() }, [pov])
+  const step = TOUR_STEPS[stepIdx]
+  const spot = active && step ? TOUR_SPOTS[step.id] : undefined
+  useFrame(({ clock }) => {
+    if (!pov || !active || !spot) return
+    const t = clock.elapsedTime
+    if (arrow.current) arrow.current.position.set(spot.at[0], spot.at[1] + 0.14 + Math.abs(Math.sin(t * 4)) * 0.06, spot.at[2])
+    if (ring.current) {
+      ring.current.position.set(spot.at[0], TOP + 0.01, spot.at[2])
+      ring.current.scale.setScalar(1 + Math.sin(t * 5) * 0.08)
+    }
+  })
+  if (!pov || !active || !step || !spot) return null
+  return (
+    <group>
+      <group ref={arrow} position={[spot.at[0], spot.at[1] + 0.14, spot.at[2]]}>
+        <mesh rotation={[Math.PI, 0, 0]} material={GLOW}><coneGeometry args={[0.07, 0.14, 14]} /></mesh>
+        <Html position={[0, 0.22, 0]} center zIndexRange={[16, 0]} style={{ pointerEvents: 'none' }}>
+          <div className="tour-callout"><b>{step.title}</b></div>
+        </Html>
+      </group>
+      <mesh ref={ring} position={[spot.at[0], TOP + 0.01, spot.at[2]]} rotation={[-Math.PI / 2, 0, 0]} material={GLOW}>
+        <ringGeometry args={[spot.r * 0.85, spot.r, 32]} />
+      </mesh>
+    </group>
+  )
+}
+
 const STACK_I = { small: 0, medium: 1, large: 2 } as const
 type Spot = { at: V3; top: number; to?: V3 }
 type V3 = [number, number, number]
@@ -822,12 +877,12 @@ function Guide() {
     r.position.set(sp.at[0], TOP + 0.008, sp.at[2]); r.scale.setScalar(1 + Math.sin(t * 5) * 0.08)
     if (sp.to) { d.position.set(sp.to[0], TOP + 0.009, sp.to[2]); d.scale.setScalar(1 + Math.sin(t * 5 + 1.5) * 0.08) }
   })
-  if (!pov) return null
+  const tourOn = useTour((t) => t.active)
+  if (!pov || tourOn) return null
   return (
     <group>
       <group ref={arrow}><mesh rotation={[Math.PI, 0, 0]} material={GLOW}><coneGeometry args={[0.08, 0.16, 14]} /></mesh>
         <mesh position={[0, 0.13, 0]} material={GLOW}><cylinderGeometry args={[0.025, 0.025, 0.14, 8]} /></mesh></group>
-      <ActionTag />
       <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} material={GLOW}><ringGeometry args={[0.13, 0.155, 32]} /></mesh>
       <mesh ref={dest} rotation={[-Math.PI / 2, 0, 0]} material={GLOW}><ringGeometry args={[0.18, 0.2, 32, 1]} /></mesh>
     </group>
@@ -847,7 +902,8 @@ function StationMats() {
   const barSide = useShop((st) => st.barSide)
   const [step, setStep] = useState<Step>('wait'), last = useRef<Step>('wait')
   useFrame(() => { const id = nextStep().id; if (id !== last.current) { last.current = id; setStep(id) } })
-  if (!pov) return null
+  const tourOn = useTour((t) => t.active)
+  if (!pov || tourOn) return null
   const cup = cupPos(barSide)
   return (
     <group>

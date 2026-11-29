@@ -27,7 +27,7 @@ if (typeof window !== 'undefined') window.addEventListener('keydown', (e) => {
   const t = TABS.find((t) => t.key === e.key.toUpperCase()); if (t) go(t)
 })
 
-export function StationTabs() {
+export function StationTabs({ inline = false }: { inline?: boolean }) {
   const mode = useGame((s) => s.mode), phase = useDay((d) => d.phase), batter = useKitchen((k) => k.batter)
   const [, tick] = useState(0)
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 400); return () => clearInterval(id) }, [])
@@ -37,10 +37,10 @@ export function StationTabs() {
   const waiting: Record<string, boolean> = { pov: open && !!o && !o.cake, cake: open && !!o?.cake, kitchen: open && !!o?.cake && lowBatter }
   const on = (t: Tab) => (t.id === 'cafe' ? onFloor(mode) : t.id === mode)
   return (
-    <nav className={'stationtabs' + (TOUCH ? ' touch' : '')} aria-label="stations">
+    <nav className={'stationtabs' + (inline ? ' inline' : TOUCH ? ' touch' : '')} aria-label="stations">
       {TABS.map((t) => (
         <button key={t.id} className={(on(t) ? 'on' : '') + (waiting[t.id] && !on(t) ? ' wait' : '')} onClick={() => go(t)} aria-current={on(t) ? 'page' : undefined}>
-          <span className="st-i"><Glyph e={t.icon} /></span>{!TOUCH && <span className="st-l">{t.label}</span>}{!TOUCH && <kbd>{t.key}</kbd>}
+          <span className="st-i"><Glyph e={t.icon} /></span><span className="st-l">{t.label}</span>{!TOUCH && !inline && <kbd>{t.key}</kbd>}
           {waiting[t.id] && !on(t) && <i className="st-dot" />}
         </button>
       ))}

@@ -198,17 +198,18 @@ function applyLook(mode: string, dt: number) {
 // The follow camera must never sit INSIDE a wall: from in there the wall's faces aren't drawn, so you saw straight
 // through to the pale sky (the "everything turned white" reports). If the spot behind you is inside the café's wall or
 // a shop, slide the camera in towards you until it's clear, like any third-person game.
-function camBlocked(x: number, z: number, indoors: boolean) {
+function camBlocked(x: number, z: number, indoors: boolean, inStore?: (typeof STORE_SHOPS)[number]) {
   const r = Math.hypot(x, z)
   if (indoors) return r > RR - 0.8
+  if (inStore) return !inShop(inStore, x, z)
   if (r < S.potClear + 0.3 && !(Math.abs(x) < 1.6 && z > 0)) return true // the teapot's shell (the door passage is open)
   return STORE_SHOPS.some((sh) => inShop(sh, x, z))
 }
-function keepOutOfWalls(px: number, pz: number, indoors: boolean) {
-  if (!camBlocked(wantPos.x, wantPos.z, indoors)) return
+function keepOutOfWalls(px: number, pz: number, indoors: boolean, inStore?: (typeof STORE_SHOPS)[number]) {
+  if (!camBlocked(wantPos.x, wantPos.z, indoors, inStore)) return
   const dx = wantPos.x - px, dz = wantPos.z - pz
   let lo = 0, hi = 1 // binary search the furthest clear point on the line from you to the camera
-  for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (camBlocked(px + dx * m, pz + dz * m, indoors)) hi = m; else lo = m }
+  for (let i = 0; i < 10; i++) { const m = (lo + hi) / 2; if (camBlocked(px + dx * m, pz + dz * m, indoors, inStore)) hi = m; else lo = m }
   const k = Math.max(0.15, lo * 0.95); wantPos.x = px + dx * k; wantPos.z = pz + dz * k; wantPos.y = Math.max(wantPos.y * (0.6 + 0.4 * k), 2.4) // closer in = a little lower
 }
 let lastMode = ''
@@ -259,10 +260,13 @@ export function CameraRig() {
       if (tapAt.on) { tapAt.on = false; _rc.setFromCamera(_ndc.set(tapAt.x, tapAt.y), camera); if (_rc.ray.intersectPlane(_floor, _hit)) Object.assign(goTo, { x: _hit.x / WORLD, z: _hit.z / WORLD, on: true }) }
       step(player, dt, view.mode === 'walk' ? view.yaw : 0)
       const indoors = Math.hypot(player.x, player.z) < RR - 0.5
-      const dist = (indoors ? 8 : 10) * view.zoom, elev = Math.max(0.4, Math.min(1.3, 0.82 + view.pitch))
+      const inStore = !indoors ? STORE_SHOPS.find((sh) => inShop(sh, player.x, player.z)) : undefined
+      const dist = (inStore ? 5.5 : indoors ? 7.5 : 10) * view.zoom, elev = Math.max(0.4, Math.min(1.3, 0.82 + view.pitch))
       wantLook.set(player.x, 1.0, player.z)
-      wantPos.set(player.x + Math.sin(view.yaw) * Math.cos(elev) * dist, 1.0 + Math.sin(elev) * dist, player.z + Math.cos(view.yaw) * Math.cos(elev) * dist)
-      keepOutOfWalls(player.x, player.z, indoors)
+      const rawY = 1.0 + Math.sin(elev) * dist
+      const capY = inStore ? 3.8 : indoors ? 4.4 : rawY
+      wantPos.set(player.x + Math.sin(view.yaw) * Math.cos(elev) * dist, Math.min(rawY, capY), player.z + Math.cos(view.yaw) * Math.cos(elev) * dist)
+      keepOutOfWalls(player.x, player.z, indoors, inStore)
     } else if (mode === 'fp') {
       // first person: you ARE the character; the camera is your eyes, W walks where you look
       if (tapAt.on) { tapAt.on = false; _rc.setFromCamera(_ndc.set(tapAt.x, tapAt.y), camera); if (_rc.ray.intersectPlane(_floor, _hit)) Object.assign(goTo, { x: _hit.x / WORLD, z: _hit.z / WORLD, on: true }) }

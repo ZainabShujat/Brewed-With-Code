@@ -20,6 +20,7 @@ import { Model } from './Models'
 import { Steam } from './Props'
 import { ArchWindow, Chalkboard, Clock, PendantLamp, Plant, RoundTable, Rug, Shelf, Stool, StringLights } from './Props'
 import { BACK_DZ, COUNTER, FRIDGE_DX, FRIDGE_DZ, H, KITCHEN_DX, KITCHEN_DZ, PLUS_SPOTS, ROOM, RR, TABLES, TABLE_SCALE, WALL_H } from './layout'
+import { FLOOR_BIN_POS } from '../systems/bin'
 
 const T = 0.3 // wall thickness
 
@@ -316,6 +317,11 @@ export function Interior({ cutaway, pov, only = '' }: { cutaway: boolean; pov: b
       <Reveal id="decor"><Decor hideBack={pov} /></Reveal>
       <CakeBench />
       <Reveal id="prepkitchen" at={[6.6, 0, -8.3]}><KitchenRoom /></Reveal>
+      {/* physical floor café bin beside the counter corner */}
+      <group position={[FLOOR_BIN_POS[0], 0, FLOOR_BIN_POS[1]]}>
+        <mesh position={[0, 0.36, 0]} material={mat(C.plum)} castShadow><cylinderGeometry args={[0.28, 0.22, 0.72, 16]} /></mesh>
+        <mesh position={[0, 0.72, 0]} material={mat(C.cream)}><torusGeometry args={[0.28, 0.035, 8, 16]} /></mesh>
+      </group>
       <Waypoint />
       {TABLES.map(([x, z], i) => (
         <Reveal key={`${x},${z}`} id="tables" at={[x, 0, z]}>

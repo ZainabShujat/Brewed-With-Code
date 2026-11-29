@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { useOpening, type DioramaSel } from './store'
+import { useEffect, useRef, useState } from 'react'
+import { useOpening, dioTouch, type DioramaSel, type Place } from './store'
 import type { Difficulty } from '../../systems/modes'
 import type { Mode } from '../../systems/saves'
 import { sfx } from '../../systems/sound'
+import { TOUCH } from '../../systems/CameraRig'
 
 // The mode-selection screen's 2D layer, over the diorama: a hint in the overview, and once a place is chosen, a
 // paper page with what that mode is and an Enter. Keyboard: ← → move between places, Enter goes in, Esc goes back.
@@ -36,11 +37,57 @@ export function ModeSelect({ onEnter, onBack }: { onEnter: (mode: Mode, diff?: D
     window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true)
   })
   const page = sel === 'overview' ? null : PAGES[sel]
+  const drag0 = useRef<{ x: number; y: number; active: boolean }>({ x: 0, y: 0, active: false })
+  const cycleFocus = (dir: -1 | 1) => {
+    const L: readonly Place[] = ['zen', 'classic', 'story']
+    const cur = useOpening.getState().focus
+    const i = cur ? L.indexOf(cur) : (dir > 0 ? -1 : 3)
+    setFocus(L[(i + dir + 3) % 3])
+    sfx.tap()
+  }
+  useEffect(() => {
+    const onPD = (e: PointerEvent) => {
+      const target = e.target
+      if (target instanceof Element && target.closest('button, .dio-page')) return
+      drag0.current = { x: e.clientX, y: e.clientY, active: true }
+      dioTouch.dragging = false
+    }
+    const onPM = (e: PointerEvent) => {
+      if (!drag0.current.active) return
+      if (Math.hypot(e.clientX - drag0.current.x, e.clientY - drag0.current.y) > 12) dioTouch.dragging = true
+    }
+    const onPU = (e: PointerEvent) => {
+      if (!drag0.current.active) return
+      const dx = e.clientX - drag0.current.x
+      drag0.current.active = false
+      if (dioTouch.dragging) {
+        dioTouch.lastUp = performance.now()
+        dioTouch.dragging = false
+        if (useOpening.getState().sel === 'overview' && Math.abs(dx) > 36) cycleFocus(dx < 0 ? 1 : -1)
+      }
+    }
+    window.addEventListener('pointerdown', onPD, true)
+    window.addEventListener('pointermove', onPM, true)
+    window.addEventListener('pointerup', onPU, true)
+    window.addEventListener('pointercancel', onPU, true)
+    return () => {
+      window.removeEventListener('pointerdown', onPD, true)
+      window.removeEventListener('pointermove', onPM, true)
+      window.removeEventListener('pointerup', onPU, true)
+      window.removeEventListener('pointercancel', onPU, true)
+    }
+  }, [setFocus])
   return (
     <div className="dio-ui">
       {!page && <div className="dio-scroll" aria-live="polite"><b>Choose your journey</b>
-        {focus ? <><span className="ds-focus">{FOCUS_LINE[focus]}</span><small>{focus === 'story' ? 'coming in December' : 'click the sign or press Enter to choose'}</small></>
-          : <><span>The same café, different ways to live the café life.</span><small>point at a sign, or use ← → and Enter</small></>}</div>}
+        {focus ? <><span className="ds-focus">{FOCUS_LINE[focus]}</span><small>{focus === 'story' ? 'coming in December' : (TOUCH ? 'tap a mode below or its sign' : 'click the sign or press Enter to choose')}</small></>
+          : <><span>The same café, different ways to live the café life.</span><small>{TOUCH ? 'swipe left/right or tap a mode below' : 'point at a sign, or use ← → and Enter'}</small></>}
+        <div className="dio-chips" role="group" aria-label="Choose a mode">
+          <button className={focus === 'zen' ? 'on' : ''} onClick={() => go('zen')}>Zen</button>
+          <button className={focus === 'classic' ? 'on' : ''} onClick={() => go('classic')}>Classic</button>
+          <button className={focus === 'story' ? 'on' : ''} onClick={() => go('story')}>Story <small>soon</small></button>
+        </div>
+      </div>}
       {page && (
         <div className={'dio-page ' + sel} key={sel}>
           <div className="dp-title">{page.title}{sel === 'story' && <em>coming soon</em>}</div>

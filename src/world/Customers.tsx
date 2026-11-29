@@ -14,6 +14,7 @@ import { bubbleShows, setShown } from '../systems/bubbles'
 import { sfx } from '../systems/sound'
 import { useDay, DAY_LEN } from '../systems/day'
 import { useTutorial } from '../systems/tutorial'
+import { useTour } from '../systems/tour'
 import { useGame } from '../systems/store'
 import { registerTalker } from '../systems/murmur'
 import { WipeFx, useWind } from '../ui/WindDown'
@@ -219,6 +220,7 @@ export function Customers() {
     const day = useDay.getState()
     if (!EMBED) day.tick(Math.min(dtRaw, 0.1), cafe.line.size === 0)
     if (!cafe.auto || (!EMBED && day.phase !== 'open')) return  // customers only arrive while the café is open
+    if (!EMBED && useTour.getState().active) return // wait until Kozie's Day 1 tour finishes
     const dt = Math.min(dtRaw, 0.05)
     cafe._spawnT += dt; cafe._serveT += dt
     if (cafe._spawnT > cafe.spawnEvery) { cafe._spawnT = 0; cafe.spawn(); if (!EMBED) cafe.spawnEvery = nextGap() }

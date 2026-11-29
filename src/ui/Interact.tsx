@@ -9,6 +9,7 @@ import { TOUCH } from '../systems/CameraRig'
 import { frontOrder, takeOrder } from './TakeOrder'
 import { windAct } from './WindDown'
 import { Tap } from './icons'
+import { FLOOR_BIN_POS, discardable, useBin } from '../systems/bin'
 
 // One key for doing things on your feet: E. Whatever you're standing next to wins: the door sign (open up in the
 // morning, close up at night), an empty cup on a table, a guest asking for a refill. Otherwise E takes the order.
@@ -38,6 +39,16 @@ export function currentAct(): Act | null {
   const w = windAct(); if (w && w.label === 'say goodnight') return w
   const i = dirty.findIndex((c) => near(c.x, c.z, 2.0))
   if (i >= 0) { const cup = dirty[i]; return { label: 'clear the empty cup', at: [cup.x, cup.z], run: () => { const k = dirty.indexOf(cup); if (k >= 0) dirty.splice(k, 1); tip(1); sfx.tap() } } }
+  if (near(FLOOR_BIN_POS[0], FLOOR_BIN_POS[1], 2.2)) {
+    const item = discardable(), pending = useBin.getState().pending
+    if (item) {
+      return {
+        label: pending?.kind === item.kind ? `confirm: bin ${item.label}` : `bin ${item.label}`,
+        at: FLOOR_BIN_POS,
+        run: () => { useBin.getState().requestDiscard(item.kind) },
+      }
+    }
+  }
   return w
 }
 export function Interact() {

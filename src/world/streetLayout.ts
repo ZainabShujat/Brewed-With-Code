@@ -92,7 +92,7 @@ export const BUS_STOP = { x: 50, z: STREET.padB[0] + 2.2 }
 export const CART = { x: -9, z: STREET.padB[0] + 2.0 }
 for (const sh of SHOPS) {
   const z0 = sh.side === 'a' ? STREET.padA[0] - SHOP_DEPTH : STREET.padB[1], z1 = sh.side === 'a' ? STREET.padA[0] : STREET.padB[1] + SHOP_DEPTH
-  if (!sh.store) STREET.blockers.push([sh.x0, z0, sh.x1, z1]) // the ingredient shops are hollow: you can walk in (see shopInside)
+  if (sh.kind === 'lease') STREET.blockers.push([sh.x0, z0, sh.x1, z1]) // all real shops are hollow: you can walk in (see shopInside)
 }
 STREET.blockers.push([BUS_STOP.x - 2.2, BUS_STOP.z - 0.7, BUS_STOP.x + 2.2, BUS_STOP.z + 0.9])
 STREET.blockers.push([CART.x - 1.3, CART.z - 0.8, CART.x + 1.3, CART.z + 0.8])
@@ -103,10 +103,10 @@ export function shopDoor(sh: Shop): [number, number] {
   return sh.side === 'a' ? [cx + dx, STREET.padA[0] + 1.2] : [cx - dx, STREET.padB[1] - 1.2]
 }
 
-// ── shop interiors (the four ingredient shops) ──
+// ── shop interiors (all open shops) ──
 // In each shop's own frame: the shopfront is at z = 0 facing the street (+z), the room runs back to z = -SHOP_DEPTH.
 export const WALL_T = 0.35, DOOR_W = 1.3, COUNTER_DEPTH = 6.2
-export const STORE_SHOPS = SHOPS.filter((s) => s.store)
+export const STORE_SHOPS = SHOPS.filter((s) => s.kind !== 'lease')
 /** world (x, z) → the shop's local frame (lx along the front, lz into the shop = negative) */
 export function toLocal(sh: Shop, x: number, z: number): [number, number] {
   const cx = (sh.x0 + sh.x1) / 2

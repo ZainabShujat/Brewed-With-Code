@@ -67,6 +67,8 @@ import { LookHint } from './ui/LookHint'
 import { useCake } from './systems/cake'
 import { useShop } from './systems/shop'
 import { Menu, quality, type Screen } from './ui/Menu'
+import { TopBar } from './ui/TopBar'
+import { TourPanel } from './ui/TourPanel'
 import { Diorama } from './world/Diorama'
 const SNAP = location.search.includes('snap')
 const SHOW_FPS = location.search.includes('fps') // a dev readout, not for players
@@ -98,7 +100,7 @@ export function World() {
   useFrame(() => { const p = useGame.getState().player, i = Math.hypot(p.x, p.z) < ROOM_R - 0.5; if (i !== indoors) setIndoors(i)
     const m = useGame.getState().mode, inCafe = m === 'pov' || m === 'cake' || m === 'kitchen' || m === 'dollhouse' || ((m === 'walk' || m === 'fp') && i)
     cafeAmbienceTick(inCafe && !REEL, cafeLine.pool.filter((c) => c.phase !== 'off' && c.phase !== 'out').length) })
-  const walkIn = mode === 'walk' && indoors // (first person keeps the roof on: you're inside)
+  const walkIn = false // real walls & roof in Explore and First Person; only Dollhouse cuts away
   return (
     <>
       <Lighting />
@@ -181,11 +183,13 @@ export default function App() {
       {SNAP && <div className="hud"><div className="modes">
         {MODES.map((m) => <button key={m.id} className={m.id === mode ? 'on' : ''} onClick={() => setMode(m.id)}><span>{m.key}</span>{m.label}</button>)}
       </div></div>}
+      {playing && !SNAP && <TopBar setScreen={setScreen} />}
       {playing && !SNAP && (mode === 'pov' || mode === 'dollhouse' || mode === 'walk' || mode === 'fp') && <DayHud />}
       {playing && !SNAP && mode === 'kitchen' && <KitchenHud />}
       {playing && !SNAP && !demoOn && (mode === 'walk' || mode === 'fp' || mode === 'dollhouse') && <GoalLine />}
       {!SNAP && <DemoOverlay />}
       {playing && mode === 'pov' && <RecipeCard />}
+      {playing && mode === 'pov' && <TourPanel />}
       {playing && mode === 'pov' && <TutorialBubble />}
       {playing && !SNAP && <ModeFade />}
       {playing && !SNAP && <TakeOrder />}
@@ -204,7 +208,6 @@ export default function App() {
       {playing && (TOUCH ? null /* phones: tap to walk, like a life sim (no joystick) */ : mode !== 'pov' && navDone && <LookHint mode={mode} />)}
       {playing && mode === 'fp' && <div className="crosshair" />}
       {playing && !SNAP && <ViewBar />}
-      {playing && !SNAP && <StationTabs />}
       {playing && !SNAP && <OrderTicket />}
       {playing && <Handover />}
       {playing && !SNAP && <Objectives />}

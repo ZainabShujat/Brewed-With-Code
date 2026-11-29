@@ -65,3 +65,16 @@ test('EDGE: walking in through the door at real speed never snags at the mouth o
   // the passage and the pot's outer bulge used to leave a sliver between them that blocked you at the door's mouth
   for (let z = 24; z > 8; z -= 0.02) for (const x of [0, -0.5, 0.5]) assert.equal(blocked(x, z), false, `blocked at x ${x}, z ${z.toFixed(2)}`)
 })
+import { toWorld, STORE_SHOPS, inShop } from '../src/world/streetLayout'
+test('all 6 open shops are enterable through their doorway (books, flowers, coffee, baking, dairy, sweets)', () => {
+  assert.equal(STORE_SHOPS.length, 6)
+  for (const s of STORE_SHOPS) {
+    const doorLx = (s.x1 - s.x0) * 0.32
+    for (const lz of [1.2, 0.0, -1.2, -2.5]) {
+      const [wx, wz] = toWorld(s, doorLx, lz)
+      assert.equal(blocked(wx, wz), false, `blocked entering ${s.name} at lz=${lz}`)
+    }
+    const [ix, iz] = toWorld(s, doorLx, -2.5)
+    assert.equal(inShop(s, ix, iz), true, `not inside ${s.name}`)
+  }
+})

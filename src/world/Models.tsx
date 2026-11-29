@@ -31,6 +31,17 @@ function Inner({ name, scale = 1, pos = [0, 0, 0], rot = [0, 0, 0], fit }: P) {
   const obj = useMemo(() => {
     if (name.startsWith('tt:')) shareTT(name, scene) // (on the cached scene: its clones share these materials)
     const c = scene.clone(true)
+    if (name === 'sf:syrup') {
+      const drop: THREE.Object3D[] = []
+      c.traverse((o) => {
+        const m = o as THREE.Mesh
+        if (!m.isMesh) return
+        m.geometry.computeBoundingBox()
+        const bb = m.geometry.boundingBox
+        if (bb && bb.max.y - bb.min.y < 0.05 && Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) > 1.2) drop.push(m)
+      })
+      drop.forEach((m) => m.removeFromParent())
+    }
     c.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.castShadow = BIG.has(name); m.receiveShadow = BIG.has(name) } })
     // the espresso machine is all metal in its texture, and with no environment map (the game skips it to save the
     // GPU) metal has nothing to reflect, so it rendered almost black: make it a glossy non-metal, a touch lifted

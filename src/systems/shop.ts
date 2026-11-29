@@ -5,6 +5,7 @@ import { menuOrder } from './orders'
 import { stationStars, EMPTY, randomOrder, score, craft as craftScore, CAP, SHOT_ML, NO_CONTENTS, filled, type Base, type Contents, type Drink, type Drizzle, type MilkType, type Order, type Syrup, type Topping } from '../data/recipes'
 import { cafe } from '../world/Customers'
 import { useDay } from './day'
+import { useTour } from './tour'
 import { usePantry } from './pantry'
 import { USE, milkId, type IngredientId } from '../data/ingredients'
 import { toRose } from './money'
@@ -110,6 +111,7 @@ export const useShop = create<Shop>((set, get) => ({
     if (!canSwitchBarSide(get())) return
     putBack()
     set({ barSide })
+    useTour.getState().onBarSideChange(barSide)
   },
   coins: 0, served: 0, last: null, menu: null,
   ...fresh(), shotGlass: 0, grounds: 0, grinding: false, pulling: false, steaming: false, pouringMilk: false, hint: '', shaking: null, cheer: null, filling: false,

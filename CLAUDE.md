@@ -1,7 +1,7 @@
 # Brewed With Code — rules for Claude
 
 Read `PROJECT_BRIEF.md` and `DESIGN_BIBLE.md` first. The design bible is the art direction. Don't invent a different style.
-
+- always update readme before each push.
 - The owner is creative director. Ask before changing layout, art style or game design.
 - Performance budget: Intel UHD 620. No post-processing or bloom, one shadow-casting light, low-segment geometry, reuse materials. Check FPS after each feature.
 - Content lives in `src/data/` (recipes, levels, decor, barista parts) so the owner can add items without code.

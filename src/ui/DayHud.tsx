@@ -5,6 +5,7 @@ import { sfx } from '../systems/sound'
 import { cafe } from '../world/Customers'
 import { useGame, onFoot } from '../systems/store'
 import { useTutorial } from '../systems/tutorial'
+import { useTour } from '../systems/tour'
 import { windDown, useWind } from './WindDown'
 import { useNavTut } from './NavTutorial'
 import { TOUCH } from '../systems/CameraRig'
@@ -25,21 +26,22 @@ export function DayHud() {
   useEffect(() => { if (d.phase === 'results') sfx.perfect() }, [d.phase])
 
   const winding = useWind((w) => w.on), navDone = useNavTut((t) => t.done), mode = useGame((s) => s.mode)
-  if (winding) return null
+  const tourOn = useTour((t) => t.active)
+  if (winding || (mode === 'pov' && tourOn)) return null
   const pl = useGame.getState().player, nearDoor = Math.hypot(pl.x, pl.z - 12.2) < 2.8 // the door's own prompt says it
   if (d.phase === 'idle' && TOUCH && !navDone) return null // phones: Kozie's tour says it; one card at a time
-  if (d.phase === 'idle') return (
-    <div className="dayopen">
-      <div className="dayopen-top">
-        <span className="dayno">Day {d.day}</span>
-        <span className="daybank"><Money v={d.bank} /> saved · <Star size={15} /> {d.stars}</span>
+  if (d.phase === 'idle') {
+    if (onFoot(mode)) return null // TopBar already shows Day N; avoids overlapping Kozie's nametag & GoalLine
+    return (
+      <div className="dayopen">
+        <div className="dayopen-top">
+          <span className="dayno">Day {d.day}</span>
+          <span className="daybank"><Money v={d.bank} /> saved · <Star size={15} /> {d.stars}</span>
+        </div>
+        <button className="brew-go daygo-btn" onClick={() => { const g = useGame.getState(); g.setMode('walk'); Object.assign(g.player, { x: 0, z: 10.4, facing: 0 }) }}><Glyph e="🚪" /> go to the door</button>
       </div>
-      {false && navDone && !nearDoor && <div className="dayhint">
-        <Glyph e="🪧" /> the café is closed · {TOUCH ? 'walk to door & tap sign to OPEN' : <span>walk to the door and press <b>E</b> to flip the sign to OPEN</span>}
-      </div>}
-      {!onFoot(mode) && <button className="brew-go daygo-btn" onClick={() => { const g = useGame.getState(); g.setMode('walk'); Object.assign(g.player, { x: 0, z: 10.4, facing: 0 }) }}><Glyph e="🚪" /> go to the door</button>}
-    </div>
-  )
+    )
+  }
 
   if (d.phase === 'results') {
     // the day's snapshot (taken as the day closed); a resumed results screen rebuilds the same view without saving one

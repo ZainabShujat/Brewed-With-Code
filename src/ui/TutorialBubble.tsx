@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { KozieBody } from '../world/PlayerAvatar'
 import { useTutorial } from '../systems/tutorial'
+import { useTour } from '../systems/tour'
 import { nextStep, type Step } from '../systems/targets'
 import { useShop } from '../systems/shop'
 
@@ -10,24 +11,24 @@ import { useShop } from '../systems/shop'
 // of the screen. Each line follows nextStep(), the same logic that moves the glowing arrow on the counter.
 const LINES: Record<number, Partial<Record<Step, string>>> = {
   0: {
-    wait: "Hi, I'm Kozie! Your very first customer is coming. Let's make it together",
-    glass: 'They want a SMALL espresso. Drag a small glass from shelf ① onto the glowing mat.',
-    grind: 'Every coffee starts with fresh grounds. HOLD the grinder ② and LET GO when the ring turns green!',
-    pull: 'Now press and HOLD the espresso machine beside it. Keep holding… and LET GO on green!',
-    pourShot: 'Lovely shot! Drag the shot glass onto your glass.',
-    serve: "That's an espresso! Drag your glass to the pass ⑥",
+    wait: "Hi, I'm Kozie! Your first customer is walking up.",
+    glass: 'Drag a small glass ① onto the glowing mat.',
+    grind: 'Hold grinder ② and release when the ring turns green.',
+    pull: 'Hold the espresso machine and release on green.',
+    pourShot: 'Drag the shot glass onto your glass.',
+    serve: 'Drag your glass to the pass ⑥ to serve.',
   },
   1: {
-    wait: 'You made your first drink! Next customer wants a latte: milk time.',
-    glass: 'A MEDIUM glass this time. Drag it onto the mat.',
-    grind: 'Grind first: HOLD the grinder, LET GO on green.',
-    pull: 'Now one shot: HOLD the machine, LET GO when the ring goes green.',
-    pourShot: 'Pour the shot into your glass.',
-    fillPitcher: 'Milk has 4 little steps: fill, wand, steam, pour (see the tracker). First, HOLD the milk ③ to fill the pitcher.',
-    pitcherToWand: 'Step 2: DRAG the milk jug under the steam wand.',
-    steam: 'Step 3: HOLD the purple steam knob. LET GO when the ring turns green!',
-    pourMilk: 'Silky! Step 4: DRAG the pitcher over your glass and keep holding to pour.',
-    serve: 'A real latte! Off to the pass ⑥',
+    wait: 'Next guest wants a latte. Let’s steam some milk.',
+    glass: 'Drag a medium glass ① onto the mat.',
+    grind: 'Hold grinder ② and release on green.',
+    pull: 'Hold the machine and release on green.',
+    pourShot: 'Drag the shot glass into your glass.',
+    fillPitcher: 'Hold milk ③ to fill the pitcher.',
+    pitcherToWand: 'Drag the pitcher under the steam wand.',
+    steam: 'Hold the purple steam knob and release on green.',
+    pourMilk: 'Drag the pitcher over your glass and hold to pour.',
+    serve: 'Drag your latte to the pass ⑥!',
   },
 }
 
@@ -49,21 +50,33 @@ export function KozieAvatar() {
 }
 export function TutorialBubble() {
   const { lesson, skip, t } = useTutorial()
+  const tourOn = useTour((tr) => tr.active)
   const pouring = useShop((s) => s.pouringMilk || !!s.shaking)
   const [step, setStep] = useState<Step>('wait')
   const [bye, setBye] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   useEffect(() => { const id = setInterval(() => setStep(nextStep().id), 150); return () => clearInterval(id) }, [])
   // a goodbye line for a few seconds after the last lesson
   useEffect(() => { if (lesson === 2 && t) { setBye(true); const id = setTimeout(() => setBye(false), 5000); return () => clearTimeout(id) } }, [lesson, t])
-  if (lesson >= 2 && !bye) return null
-  const text = lesson >= 2 ? "You're a barista now! The glowing arrows stay on whenever you need them."
+  if (tourOn || (lesson >= 2 && !bye)) return null
+  const text = lesson >= 2 ? "You're a barista now! Glowing arrows stay on if you need them."
     : pouring ? 'Keep holding… let go when it looks right!'
     : LINES[lesson][step] ?? nextStep().text
+  if (collapsed) {
+    return (
+      <button className="tut-pill" onClick={() => setCollapsed(false)} aria-label="Show Kozie tutorial">
+        <b>Kozie</b> · {lesson < 2 ? `lesson ${lesson + 1}/2` : 'tip'} ▾
+      </button>
+    )
+  }
   return (
     <div className="tut">
       <div className="tut-kozie"><KozieAvatar /></div>
       <div className="tut-bubble">
-        <div className="tut-name">Kozie{lesson < 2 && <span> · lesson {lesson + 1} of 2</span>}</div>
+        <div className="tut-name">
+          <span>Kozie{lesson < 2 && <span> · lesson {lesson + 1} of 2</span>}</span>
+          <button className="tut-min" onClick={() => setCollapsed(true)} aria-label="Collapse tutorial">−</button>
+        </div>
         <div className="tut-text" key={text}>{text}</div>
         {lesson < 2 && <button className="tut-skip" onClick={skip}>skip tutorial</button>}
       </div>

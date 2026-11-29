@@ -7,10 +7,9 @@ import { SHOPS, keeperSpot, shopDoor, type Shop } from './streetLayout'
 import { Townsperson } from './folk/Townsperson'
 import { Txt } from '../ui/glyphs'
 
-// The six shopkeepers: behind the counter in the four ingredient shops, out by the door at the bookshop and the
-// florist. A touch bigger than everyone else, with their name over their head. Walk up and press T to chat.
+// The six shopkeepers: behind the counter in each open shop, with their name over their head. Walk up and press T to chat or F to buy.
 export function keeperPos(sh: Shop): [number, number, number] {
-  if (sh.store) { const [x, z] = keeperSpot(sh); return [x, z, sh.side === 'a' ? 0 : Math.PI] }
+  if (sh.kind !== 'lease') { const [x, z] = keeperSpot(sh); return [x, z, sh.side === 'a' ? 0 : Math.PI] }
   const [x, z] = shopDoor(sh), off = sh.side === 'a' ? -1.5 : 1.5
   return [x + off, z, sh.side === 'a' ? 0 : Math.PI]
 }

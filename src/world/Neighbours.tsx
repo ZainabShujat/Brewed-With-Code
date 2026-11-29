@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGame } from '../systems/store'
 import { Model } from './Models'
@@ -7,7 +7,7 @@ import { C } from '../data/palette'
 import { mat, glow } from './mats'
 import { RBox } from './Soft'
 import { nightGlow, shopGlass } from './Lighting'
-import { STREET as S, SHOPS, SHOP_DEPTH, PARK, FOUNTAIN, BENCHES, BUS_STOP, CART, WALL_T, DOOR_W, COUNTER_DEPTH, inShop, type Shop } from './streetLayout'
+import { STREET as S, SHOPS, STORE_SHOPS, SHOP_DEPTH, PARK, FOUNTAIN, BENCHES, BUS_STOP, CART, WALL_T, DOOR_W, COUNTER_DEPTH, inShop, toWorld, type Shop } from './streetLayout'
 import { glyphSvg } from '../ui/glyphs'
 
 // The neighbours: shopfronts along the street (human scale, 1 unit ≈ 1 m). Four of them are REAL shops that sell
@@ -61,6 +61,15 @@ function Display({ shop, w }: { shop: Shop; w: number }) {
       <group>{[0.95, 1.55, 2.15].map((y, r) => Array.from({ length: n }, (_, i) => (
         <mesh key={`${r}-${i}`} position={[-w / 2 + 0.25 + i * (w - 0.5) / (n - 1), y + ((i * 7 + r) % 3) * 0.04, 0.12]} material={mat(cols[(i * 3 + r) % cols.length])}><boxGeometry args={[0.16, 0.42 + ((i + r) % 3) * 0.06, 0.24]} /></mesh>
       )))}</group>)
+    case 'flowers': return (
+      <group>
+        <Shelves w={w} />
+        {[1.28, 2.08].map((y, r) => xs(Math.floor(w / 0.5)).map((x, i) => (
+          <group key={`${y}${i}`} position={[x, y + 0.16, 0.18]}>
+            <mesh material={mat('#d9a77e')}><cylinderGeometry args={[0.12, 0.09, 0.26, 10]} /></mesh>
+            <mesh position={[0, 0.19, 0]} material={mat(['#e98fa6', '#f2c66a', '#c9a9e8', '#ff7fb6'][(i + r) % 4])}><sphereGeometry args={[0.13, 10, 8]} /></mesh>
+          </group>)))}
+      </group>)
     case 'coffee': return ( // jars of beans on the shelves, burlap sacks below, a little roaster drum
       <group>
         <Shelves w={w} />
@@ -209,9 +218,9 @@ function BladeSign({ shop, w }: { shop: Shop; w: number }) {
 
 function Shop({ shop }: { shop: Shop }) {
   const w = shop.x1 - shop.x0, h = shop.h, D = SHOP_DEPTH, lease = shop.kind === 'lease'
-  // inside an ingredient shop (in Explore): the roof and front lift away, Sims-style, so the camera can see in
+  // Only Dollhouse cuts away shop roofs and walls; Explore and First Person keep real full-height walls.
   const [inside, setInside] = useState(false)
-  useFrame(() => { if (!shop.store) return; const g = useGame.getState(), i = (g.mode === 'walk' || g.mode === 'fp') && inShop(shop, g.player.x, g.player.z); if (i !== inside) setInside(i) })
+  useFrame(() => { if (lease) return; const i = useGame.getState().mode === 'dollhouse'; if (i !== inside) setInside(i) })
   const sign = useMemo(() => new THREE.MeshStandardMaterial({ map: signTex(shop.name, lease ? '#c4527e' : shop.trim), roughness: 0.6 }), [shop.name, shop.trim, lease])
   const awning = useMemo(() => new THREE.MeshStandardMaterial({ map: stripeTex(shop.awning[0], shop.awning[1], Math.round(w * 2)), roughness: 0.8, side: THREE.DoubleSide }), [shop.awning, w])
   const win = w * 0.56, winX = -w * 0.14, doorX = w * 0.32, ups = Math.max(2, Math.floor(w / 4.5))
@@ -220,7 +229,7 @@ function Shop({ shop }: { shop: Shop }) {
   const pos: [number, number, number] = shop.side === 'a' ? [cx, 0, S.padA[0]] : [cx, 0, S.padB[1]]
   return (
     <group position={pos} rotation={[0, shop.side === 'a' ? 0 : Math.PI, 0]}>
-      {shop.store ? <StoreShell shop={shop} w={w} h={h} inside={inside} /> : <mesh position={[0, h / 2, -D / 2]} material={mat(shop.wall)} castShadow receiveShadow><boxGeometry args={[w, h, D]} /></mesh>}
+      {!lease ? <StoreShell shop={shop} w={w} h={h} inside={inside} /> : <mesh position={[0, h / 2, -D / 2]} material={mat(shop.wall)} castShadow receiveShadow><boxGeometry args={[w, h, D]} /></mesh>}
       <group visible={!inside}>
       {/* pilasters at the corners, a string course between the floors and a cornice with little dentils */}
       {[-w / 2, w / 2].map((x) => <mesh key={x} position={[x, h / 2, 0.1]} material={mat(shop.trim)}><boxGeometry args={[0.45, h, 0.3]} /></mesh>)}
@@ -244,7 +253,7 @@ function Shop({ shop }: { shop: Shop }) {
       </group>
       {/* the door, with a step and a little lamp */}
       <group position={[doorX, 0, 0.04]}>
-        {shop.store ? <>
+        {!lease ? <>
           {[-1, 1].map((sd) => <mesh key={sd} position={[sd * (DOOR_W / 2 + 0.08), 1.3, 0]} material={mat(shop.trim)}><boxGeometry args={[0.16, 2.7, 0.14]} /></mesh>)}
           <mesh position={[0, 2.66, 0]} material={mat(shop.trim)}><boxGeometry args={[DOOR_W + 0.32, 0.14, 0.14]} /></mesh>
           <group position={[-DOOR_W / 2, 0, 0.05]} rotation={[0, -1.35, 0]}><mesh position={[DOOR_W / 2 - 0.05, 1.25, 0]} material={mat(C.plum)}><boxGeometry args={[DOOR_W - 0.1, 2.4, 0.06]} /></mesh></group>
@@ -293,20 +302,23 @@ function Shop({ shop }: { shop: Shop }) {
 }
 
 // a hollow shop you can walk into: walls with a doorway, a stocked back wall, a counter with a till, a rug.
-// When you're inside, the walls drop to waist height and the ceiling goes, so the camera looks in from above.
+// When you're inside, the walls scale down to waist height and the ceiling hides without unmounting lights/geometries
+// (unmounting a pointLight forced Three.js to recompile every scene shader on entry).
 function StoreShell({ shop, w, h, inside }: { shop: Shop; w: number; h: number; inside: boolean }) {
   const D = SHOP_DEPTH, T = WALL_T, doorX = w * 0.32, dl = doorX - DOOR_W / 2, dr = doorX + DOOR_W / 2, DH = 2.6
-  const wallH = inside ? 1.3 : h, inner = mat(new THREE.Color(shop.wall).lerp(new THREE.Color('#fff6ee'), 0.35).getStyle(), { rough: 0.9 }), outer = mat(shop.wall)
+  const wallH = inside ? 1.3 : h
+  const inner = useMemo(() => mat(new THREE.Color(shop.wall).lerp(new THREE.Color('#fff6ee'), 0.35).getStyle(), { rough: 0.9 }), [shop.wall])
+  const outer = mat(shop.wall)
   return (
     <group>
       <mesh position={[0, 0.02, -D / 2]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#c99a6b', { rough: 0.7 })} receiveShadow><planeGeometry args={[w - T * 2, D - T * 2]} /></mesh>
-      {/* walls (outside colour outside, a softer tint inside) */}
-      <mesh position={[0, wallH / 2, -D + T / 2]} material={inside ? inner : outer} castShadow><boxGeometry args={[w, wallH, T]} /></mesh>
-      {[-1, 1].map((sd) => <mesh key={sd} position={[sd * (w / 2 - T / 2), wallH / 2, -D / 2]} material={inside ? inner : outer} castShadow><boxGeometry args={[T, wallH, D]} /></mesh>)}
-      <mesh position={[(-w / 2 + dl) / 2, wallH / 2, -T / 2]} material={outer}><boxGeometry args={[dl + w / 2, wallH, T]} /></mesh>
-      <mesh position={[(dr + w / 2) / 2, wallH / 2, -T / 2]} material={outer}><boxGeometry args={[w / 2 - dr, wallH, T]} /></mesh>
-      {!inside && <mesh position={[doorX, (DH + h) / 2, -T / 2]} material={outer}><boxGeometry args={[DOOR_W, h - DH, T]} /></mesh>}
-      {!inside && <mesh position={[0, h, -D / 2]} material={outer}><boxGeometry args={[w, 0.2, D]} /></mesh>}
+      {/* walls (scaled in Y so boxGeometry is never disposed/reallocated on entry) */}
+      <mesh position={[0, wallH / 2, -D + T / 2]} scale={[1, wallH, 1]} material={inside ? inner : outer} castShadow><boxGeometry args={[w, 1, T]} /></mesh>
+      {[-1, 1].map((sd) => <mesh key={sd} position={[sd * (w / 2 - T / 2), wallH / 2, -D / 2]} scale={[1, wallH, 1]} material={inside ? inner : outer} castShadow><boxGeometry args={[T, 1, D]} /></mesh>)}
+      <mesh position={[(-w / 2 + dl) / 2, wallH / 2, -T / 2]} scale={[1, wallH, 1]} material={outer}><boxGeometry args={[dl + w / 2, 1, T]} /></mesh>
+      <mesh position={[(dr + w / 2) / 2, wallH / 2, -T / 2]} scale={[1, wallH, 1]} material={outer}><boxGeometry args={[w / 2 - dr, 1, T]} /></mesh>
+      <mesh visible={!inside} position={[doorX, (DH + h) / 2, -T / 2]} material={outer}><boxGeometry args={[DOOR_W, h - DH, T]} /></mesh>
+      <mesh visible={!inside} position={[0, h, -D / 2]} material={outer}><boxGeometry args={[w, 0.2, D]} /></mesh>
       {/* the counter (with a till) where the shopkeeper serves you */}
       <RBox size={[w * 0.64, 1.0, 1.0]} pos={[0, 0.5, -COUNTER_DEPTH]} color={shop.trim} r={0.08} />
       <mesh position={[0, 1.04, -COUNTER_DEPTH]} material={mat('#f4ece4', { rough: 0.35 })}><boxGeometry args={[w * 0.66, 0.07, 1.1]} /></mesh>
@@ -315,7 +327,6 @@ function StoreShell({ shop, w, h, inside }: { shop: Shop; w: number; h: number; 
       <group position={[0, 0, -D + 0.75]}><Display shop={shop} w={w - 1.6} /></group>
       {[-1, 1].map((sd) => <group key={sd} position={[sd * (w / 2 - 0.7), 0, -D * 0.42]} rotation={[0, -sd * Math.PI / 2, 0]}><Display shop={shop} w={D * 0.55} /></group>)}
       <mesh position={[doorX * 0.5, 0.035, -2.6]} rotation={[-Math.PI / 2, 0, 0]} material={mat(shop.awning[0], { rough: 0.95 })}><circleGeometry args={[1.5, 28]} /></mesh>
-      {inside && <pointLight position={[0, 3.4, -D / 2]} intensity={22} distance={16} decay={1.6} color="#ffdcb0" />}
     </group>
   )
 }
@@ -390,9 +401,28 @@ function Glowing() {
   return <mesh position={[0, 3.1, 0]} material={glow()}><sphereGeometry args={[0.12, 10, 8]} /></mesh>
 }
 
+// Single persistent interior light that follows you into whichever shop you enter (zero shader recompiles)
+function ShopLight() {
+  const ref = useRef<THREE.PointLight>(null)
+  useFrame(() => {
+    const l = ref.current; if (!l) return
+    const g = useGame.getState()
+    const sh = (g.mode === 'walk' || g.mode === 'fp') ? STORE_SHOPS.find((s) => inShop(s, g.player.x, g.player.z)) : undefined
+    if (sh) {
+      const [wx, wz] = toWorld(sh, 0, -SHOP_DEPTH / 2)
+      l.position.set(wx, 3.4, wz)
+      l.intensity = 22
+    } else {
+      l.intensity = 0
+    }
+  })
+  return <pointLight ref={ref} intensity={0} distance={16} decay={1.6} color="#ffdcb0" />
+}
+
 export function Neighbours() {
   return (
     <group>
+      <ShopLight />
       {SHOPS.map((s) => <Shop key={s.kind} shop={s} />)}
       <Park />
       <BusStop />

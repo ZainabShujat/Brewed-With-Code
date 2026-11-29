@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import * as THREE from 'three'
-import { useOpening, type DioramaSel, type Place } from '../ui/opening/store'
+import { useOpening, dioTouch, type DioramaSel, type Place } from '../ui/opening/store'
 import { Townsperson } from './folk/Townsperson'
 import { folk } from './folk/specs'
 import { previewHour } from '../systems/clock'
@@ -324,7 +324,7 @@ function Signpost({ place }: { place: Place }) {
           <mesh position={[0, H + 0.12, -0.05]}><coneGeometry args={[0.28, 0.3, 4]} /><meshStandardMaterial color={WOOD_D} /></mesh></group>
       )}
       <group ref={board} position={[0, place === 'zen' ? 4.6 : H - 0.2, 0.14]}>
-        <mesh onPointerOver={over} onPointerOut={out} onClick={(e) => { e.stopPropagation(); set(place) }}>
+        <mesh onPointerOver={over} onPointerOut={out} onClick={(e) => { e.stopPropagation(); if (dioTouch.dragging || performance.now() - dioTouch.lastUp < 140) return; set(place) }}>
           <boxGeometry args={[4.4, 2.2, 0.18]} />
           <meshStandardMaterial attach="material-0" color={WOOD_D} /><meshStandardMaterial attach="material-1" color={WOOD_D} />
           <meshStandardMaterial attach="material-2" color={WOOD_D} /><meshStandardMaterial attach="material-3" color={WOOD_D} />

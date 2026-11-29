@@ -21,3 +21,6 @@ export const introSeen = () => { try { return localStorage.getItem(INTRO_KEY) ==
 export const markIntroSeen = () => { try { localStorage.setItem(INTRO_KEY, '1') } catch { /* private mode: it just plays again */ } }
 
 if (typeof window !== 'undefined') (window as unknown as { __opening: typeof useOpening }).__opening = useOpening
+
+/** shared touch-drag guard so swiping across the 3D garden never triggers an accidental signpost click */
+export const dioTouch = { dragging: false, lastUp: 0 }

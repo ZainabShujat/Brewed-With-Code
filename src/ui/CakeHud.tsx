@@ -11,6 +11,7 @@ import { cakeCustomer } from './TakeOrder'
 import { sfx } from '../systems/sound'
 import { CakeIcon } from './icons'
 import { Money } from './Money'
+import { useBin } from '../systems/bin'
 
 // The cake machine's panel (21 Nov, readability pass): the order as a picture + a short checklist with colour swatches,
 // and a bottom bar that always says the ONE next thing to do: roll the cake to a dispenser, or tap a choice on it.
@@ -43,6 +44,7 @@ function Checklist({ want, done }: { want: Cake; done: number }) {
 export function CakeHud() {
   const mode = useGame((s) => s.mode)
   const k = useCake()
+  const binPending = useBin((b) => b.pending)
   const [, force] = useState(0)
   useEffect(() => { const id = setInterval(() => force((n) => n + 1), 200); return () => clearInterval(id) }, [])
   useEffect(() => { if (mode === 'cake') useCake.getState().showFor() }, [mode])
@@ -68,7 +70,16 @@ export function CakeHud() {
         <button className="navbtn" onClick={() => machine.step(-1)} aria-label="roll the cake left">◀</button>
         <div className="navstop"><small>cake at: {STOPS[machine.idx]}</small><span className="donow">{doNow}</span></div>
         <button className={`navbtn ${at < goal && !machine.busy ? 'pulse' : ''}`} onClick={() => machine.step(1)} aria-label="roll the cake right">▶</button>
-        {k.cake.layers.length > 0 && <button className="redo" onClick={() => k.reset()} title="start over" aria-label="start over">↺</button>}
+        {k.cake.layers.length > 0 && (
+          <button
+            className={`redo ${binPending?.kind === 'cake' ? 'confirming' : ''}`}
+            onClick={() => useBin.getState().requestDiscard('cake')}
+            title={binPending?.kind === 'cake' ? 'tap again to discard cake' : 'discard cake in bin'}
+            aria-label="discard cake in bin"
+          >
+            {binPending?.kind === 'cake' ? 'Bin?' : '↺'}
+          </button>
+        )}
         {k.cake.layers.length > 0 && !cakeCustomer() && <button className="chip go slice" onClick={() => { k.enjoy(); sfx.perfect() }} title="nobody ordered this cake: have a slice"><CakeIcon size={16} /> Have a slice</button>}
       </div>
       {why && <div className="cheer off" key={k.why!.t}>{why}</div>}

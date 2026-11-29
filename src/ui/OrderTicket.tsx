@@ -17,7 +17,7 @@ export function OrderTicket() {
   const [, tick] = useState(0)
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 300); return () => clearInterval(id) }, [])
   const o = frontOrder()
-  if (!o || mode === 'pov' || mode === 'exterior' || (phase !== 'open' && phase !== 'closing')) return null
+  if (!o || mode === 'pov' || mode === 'exterior' || mode === 'walk' || mode === 'fp' || mode === 'dollhouse' || !o.cake || (phase !== 'open' && phase !== 'closing')) return null
   let rows: Row[]
   if (o.cake) {
     const { cake: c, order } = useCake.getState(), n = order.want.layers.length

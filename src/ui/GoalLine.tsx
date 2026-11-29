@@ -8,7 +8,14 @@ const DoorIcon = ({ size = 20 }: { size?: number }) => <svg width={size} height=
 const ICON: Record<string, (p: { size?: number }) => JSX.Element> = { cup: Cup, bowl: Bowl, cake: CakeIcon, door: DoorIcon }
 export function GoalLine() {
   const [o, setO] = useState(objective())
+  const [hidden, setHidden] = useState(false)
   useEffect(() => { const id = setInterval(() => setO((p) => { const n = objective(); return n.text === p.text ? p : n }), 300); return () => clearInterval(id) }, [])
+  useEffect(() => {
+    setHidden(false)
+    const id = setTimeout(() => setHidden(true), 6000)
+    return () => clearTimeout(id)
+  }, [o.text])
+  if (hidden) return null
   const I = ICON[o.icon] ?? Cup
-  return <div className="goalline" key={o.text}><I size={22} /><span>{o.text}</span></div>
+  return <div className="goalline toast-alert" key={o.text}><I size={20} /><span>{o.text}</span></div>
 }

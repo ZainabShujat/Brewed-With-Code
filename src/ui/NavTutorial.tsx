@@ -23,19 +23,20 @@ if (typeof window !== 'undefined') (window as unknown as { __navtut: typeof useN
 type Step = { pc: string; phone: string; done: (s: Snap) => boolean; spot?: string }
 type Snap = { yaw: number; moved: number; mode: string; phase: string; order: boolean }
 const STEPS: Step[] = [
-  { pc: "Hi, I'm Kozie! This is your café. First, look around: drag with the mouse (or use ← →).", phone: "Hi, I'm Kozie! This is your café. First, look around: slide TWO fingers across the screen.", done: (s) => Math.abs(s.yaw) > 0.9 },
-  { pc: 'Now walk: W A S D (hold Shift to run).', phone: 'Now walk: hold one finger down and slide it the way you want to go (or just tap a spot).', done: (s) => s.moved > 1.2 },
-  { pc: 'Three ways to see your café, up in the top right. Try First person (or press 2).', phone: 'Three ways to see your café, top right. Tap First person.', done: (s) => s.mode === 'fp', spot: 'fp' },
-  { pc: "Now you're seeing through your own eyes! Try Dollhouse (3) to see the whole café.", phone: "You're seeing through your own eyes! Now tap Dollhouse to see the whole café.", done: (s) => s.mode === 'dollhouse', spot: 'dollhouse' },
-  { pc: 'And Explore (1) puts you back on your feet.', phone: 'And Explore puts you back on your feet.', done: (s) => s.mode === 'walk', spot: 'walk' },
-  { pc: 'Ready to open? Walk to the front door and press E to flip the sign to OPEN.', phone: 'Ready to open? Walk to the front door and tap the button that pops up to flip the sign to OPEN.', done: (s) => s.phase === 'open' },
-  { pc: "We're open! When a guest reaches the counter, a bell rings: press E or click Take order.", phone: "We're open! When a guest reaches the counter, a bell rings: tap Take order.", done: (s) => s.mode === 'pov' || s.mode === 'cake' },
+  { pc: "Hi, I'm Kozie! Look around: drag with the mouse (or ← →).", phone: "Hi, I'm Kozie! Swipe with 2 fingers to look around.", done: (s) => Math.abs(s.yaw) > 0.9 },
+  { pc: 'Walk with W A S D (Shift to run).', phone: 'Drag anywhere on the floor to walk, or tap a spot.', done: (s) => s.moved > 1.2 },
+  { pc: 'Try First person (2) in the top right.', phone: 'Tap the view button to switch to First person.', done: (s) => s.mode === 'fp', spot: 'fp' },
+  { pc: 'Try Dollhouse (3) to see the whole café.', phone: 'Tap the view button again for Dollhouse.', done: (s) => s.mode === 'dollhouse', spot: 'dollhouse' },
+  { pc: 'Press 1 (Explore) to get back on your feet.', phone: 'Tap once more to return to Explore.', done: (s) => s.mode === 'walk', spot: 'walk' },
+  { pc: 'Walk to the front door and press E to flip the sign to OPEN.', phone: 'Walk to the door and tap OPEN.', done: (s) => s.phase === 'open' },
+  { pc: 'When a guest arrives at the counter, press E or click Take order.', phone: 'When a guest reaches the counter, tap Take order.', done: (s) => s.mode === 'pov' || s.mode === 'cake' },
 ]
 /** which view button Kozie wants you to press (it glows) */
 export const navSpot = () => { const t = useNavTut.getState(); return t.done ? '' : STEPS[t.step]?.spot ?? '' }
 
 export function NavTutorial() {
   const t = useNavTut(), mode = useGame((s) => s.mode)
+  const [collapsed, setCollapsed] = useState(false)
   const [, tick] = useState(0), base = useRef({ yaw: view.yaw, x: 0, z: 0, step: -1 })
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 150); return () => clearInterval(id) }, [])
   const g = useGame.getState(), p = g.player
@@ -46,15 +47,39 @@ export function NavTutorial() {
     if (STEPS[t.step].done(s)) t.next()
   })
   const phase = useDay.getState().phase, winding = !!(window as unknown as { __wind?: { getState: () => { on: boolean } } }).__wind?.getState().on
-  if (t.done || !(onFoot(mode) || mode === 'dollhouse') || phase === 'results' || winding) return null // never on top of the day's end
+  const visible = !t.done && (onFoot(mode) || mode === 'dollhouse') && phase !== 'results' && !winding
+  useEffect(() => {
+    if (!visible) return
+    const k = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.next() }
+      else if (e.key === 'k' || e.key === 'K') { e.preventDefault(); t.skip() }
+    }
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [visible, t])
+  if (!visible) return null // never on top of the day's end
   const st = STEPS[t.step]
+  if (collapsed) {
+    return (
+      <button className="tut-pill" onClick={() => setCollapsed(false)} aria-label="Show getting around tutorial">
+        <b>Kozie</b> · {t.step + 1}/{STEPS.length} ▾
+      </button>
+    )
+  }
   return (
     <div className="tut navtut">
       <div className="tut-kozie"><KozieAvatar /></div>
       <div className="tut-bubble">
-        <div className="tut-name">Kozie<span> · getting around {t.step + 1}/{STEPS.length}</span></div>
+        <div className="tut-name">
+          <span>Kozie<span> · {t.step + 1}/{STEPS.length}</span></span>
+          <button className="tut-min" onClick={() => setCollapsed(true)} aria-label="Collapse tutorial">−</button>
+        </div>
         <div className="tut-text" key={t.step}>{TOUCH ? st.phone : st.pc}</div>
-        <div className="tut-acts"><button className="tut-next" onClick={t.next}>next ›</button><button className="tut-skip" onClick={t.skip}>skip the tour</button></div>
+        <div className="tut-acts">
+          <button className="tut-next" onClick={t.next}>next ›{!TOUCH && <kbd>Enter</kbd>}</button>
+          <button className="tut-skip" onClick={t.skip}>skip{!TOUCH && <kbd>K</kbd>}</button>
+        </div>
       </div>
     </div>
   )

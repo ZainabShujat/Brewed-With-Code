@@ -7,6 +7,7 @@ import { TOUCH } from '../systems/CameraRig'
 import { SPONGE_COL } from '../systems/cake'
 import { IngIcon, Whisk, Bowl, Back } from './icons'
 import { Glyph } from './glyphs'
+import { useBin } from '../systems/bin'
 
 // The kitchen's panel: which batter you're making, what's in the bowl, what's on the shelf for the cake bench.
 // The work itself happens in the room (tap the ingredients, hold the whisk). Desktop: a small card.
@@ -46,7 +47,7 @@ export function KitchenHud() {
           {FL.map((x) => <span key={x}><i style={{ background: SPONGE_COL[x] }} />{k.batter[x]}</span>)}
         </div>
         <div className="kh-foot">
-          {f && !TOUCH && <button className="link" onClick={() => k.tip()}>tip out</button>}
+          {f && <button className="link" onClick={() => useBin.getState().requestDiscard('bowl')}>{useBin.getState().pending?.kind === 'bowl' ? 'confirm bin?' : 'bin bowl'}</button>}
           <button className="kh-back" onClick={() => useGame.getState().setMode('walk')} aria-label="back to the café"><Back size={16} />{!TOUCH && 'Café'}</button>
         </div>
       </div>
