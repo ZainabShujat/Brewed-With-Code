@@ -30,8 +30,8 @@ export function About({ onBack }: { onBack: () => void }) {
         <div className="about-cta-title">Version 2 is in the making!</div>
         <p>
           If you enjoyed this free web version and want a fuller experience, a much bigger <b>Version 2</b> is
-          currently in development in <b>Godot</b> — featuring expanded world-building, <b>Story Mode</b>, and
-          deeper town life — planned for release on <b>Steam</b> and <b>itch.io</b>.
+          currently in development in <b>Godot</b> — featuring expanded world-building, <b>Build Mode</b>,
+          employees, a delivery system, and more — planned for release on <b>Steam</b> and <b>itch.io</b>.
         </p>
       </div>
 
