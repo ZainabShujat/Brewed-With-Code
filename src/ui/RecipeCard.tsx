@@ -7,7 +7,7 @@ import { drinkSvg } from './drinkSvg'
 import { nextStep, orderSteps, isFinishingStep, STEP_LABEL } from '../systems/targets'
 import { useTutorial } from '../systems/tutorial'
 import { knows, useLearned } from '../systems/learned'
-import { hoverTip } from '../systems/drag'
+import { drag, hoverTip, onHoverTip } from '../systems/drag'
 import { useGuide } from '../systems/guide'
 import { kozens } from '../systems/money'
 import { canMix } from '../systems/shop'
@@ -22,6 +22,21 @@ import { togglePantry } from './PantryPanel'
 // The coffee bar's HUD for making drinks by hand: the order ticket, a live recipe card that ticks itself off as you
 // work, a hint for what to do next, and the result when you serve. No meters: the objects are the meters
 // (the shot glass line, the foam in the pitcher, the level in your glass).
+function CursorTip() {
+    const [, bump] = useState(0)
+    useEffect(() => onHoverTip(() => bump((n) => n + 1)), [])
+    if (TOUCH || drag.active || !hoverTip.text) return null
+    const [title, sub] = hoverTip.text.split(/:\s*/, 2)
+    const left = Math.min(window.innerWidth - 220, Math.max(10, hoverTip.x + 14))
+    const top = Math.max(58, hoverTip.y - 42)
+    return (
+        <div className="cursor-tip" style={{ left, top }} role="tooltip">
+            <b>{title}</b>
+            {sub && <small>{sub}</small>}
+        </div>
+    )
+}
+
 const picCache = new Map<string, string>()
 const picFor = (w: Parameters<typeof drinkSvg>[0]) => { const k = JSON.stringify(w); let v = picCache.get(k); if (!v) { v = drinkSvg(w, 150); picCache.set(k, v) } return v }
 export function RecipeCard() {
@@ -124,6 +139,7 @@ export function RecipeCard() {
                 </div>
             )}
             {cheering && s.cheer && <div className={'cheer' + (s.cheer.good ? '' : ' off')} key={s.cheer.t}>{s.cheer.text}</div>}
+            <CursorTip />
             {useBin((b) => b.pending?.kind === 'drink') ? (
                 <div className="bin-confirm" role="alertdialog" aria-label="confirm discard">
                     <span>Discard unfinished drink?</span>

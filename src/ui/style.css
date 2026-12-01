@@ -9785,3 +9785,15 @@ body.hud-unified .ticket { top: 68px !important; right: 14px; left: auto; transf
 @media (max-width: 640px) {
   .about-nav { grid-template-columns: 1fr; }
 }
+
+/* Floating cursor tooltip for coffee bar add-ons, syrups, sprinkles, and tools */
+.cursor-tip {
+  position: fixed; z-index: 60; pointer-events: none;
+  display: flex; flex-direction: column; gap: 1px;
+  max-width: 210px; padding: 6px 11px; border-radius: 12px;
+  background: #fffaf3; border: 2px solid #f0a8ca; color: #4a2560;
+  box-shadow: 0 6px 18px rgba(24, 10, 32, 0.24);
+  font-family: 'Trebuchet MS', sans-serif;
+}
+.cursor-tip b { font-size: 13px; font-weight: 900; text-transform: capitalize; color: #5e2a75; }
+.cursor-tip small { font-size: 11px; color: #7a5a92; line-height: 1.25; }

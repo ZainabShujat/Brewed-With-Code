@@ -12,7 +12,11 @@ import { C } from '../data/palette'
 
 type Target = { obj: THREE.Object3D; r: number }
 const targets = new Map<string, Target>()
-export const hoverTip = { text: '' } // what the pointer is over: shown in the bottom bar, not over the item
+export const hoverTip = { text: '', x: 0, y: 0 } // what the pointer is over: shown in a floating cursor tooltip
+const hoverListeners = new Set<() => void>()
+export const onHoverTip = (fn: () => void) => { hoverListeners.add(fn); return () => { hoverListeners.delete(fn) } }
+const notifyHover = () => hoverListeners.forEach((fn) => fn())
+const setTip = (text: string) => { if (hoverTip.text === text) return; hoverTip.text = text; notifyHover() }
 export const drag = { active: '' as string, over: '' as string }
 
 export type DragBox = readonly [number, number, number, number]
@@ -80,7 +84,7 @@ function nearestTargetRay(ray: THREE.Ray, accepts: string[], grabDx: number, gra
 // moment you drag over your glass with the button still down, and stop when you let go, like a real pour.
 const dwell = { on: '', t: 0 }
 const held = { id: '', drops: null as Record<string, () => void> | null, hold: [] as string[], pressed: false, moved: false, x: 0, y: 0, grabDx: 0, grabDz: 0, hasOffset: false }
-export function putBack() { held.id = ''; held.drops = null; held.hold = []; held.pressed = false; held.moved = false; held.grabDx = 0; held.grabDz = 0; held.hasOffset = false; drag.active = ''; drag.over = ''; if (typeof document !== 'undefined') document.body.style.cursor = '' }
+export function putBack() { held.id = ''; held.drops = null; held.hold = []; held.pressed = false; held.moved = false; held.grabDx = 0; held.grabDz = 0; held.hasOffset = false; drag.active = ''; drag.over = ''; setTip(''); if (typeof document !== 'undefined') document.body.style.cursor = '' }
 function use(t: string) { const d = held.drops; putBack(); if (t && d?.[t]) d[t]() }
 if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') putBack() })
@@ -92,6 +96,8 @@ if (typeof window !== 'undefined') {
     e.stopPropagation()
   }, true)
   window.addEventListener('pointermove', (e) => {
+    hoverTip.x = e.clientX; hoverTip.y = e.clientY
+    if (hoverTip.text && !held.id) notifyHover()
     if (!held.id || !held.pressed) return
     if (!held.moved && Math.hypot(e.clientX - held.x, e.clientY - held.y) > 12) held.moved = true
     // (a pour starts over the glass with the button still down, but only after a short pause there: see Grab's frame loop.
@@ -178,6 +184,7 @@ export function Grab({ id, pos, size, children, tip, onClick, drops, holdDrops =
       }
       Object.assign(held, { id, drops, hold: holdDrops, pressed: true, moved: false, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, grabDx, grabDz, hasOffset })
       drag.active = id
+      setTip('')
       document.body.style.cursor = 'none'
       return
     }
@@ -188,8 +195,8 @@ export function Grab({ id, pos, size, children, tip, onClick, drops, holdDrops =
     <group ref={outer} position={pos}>
       <group ref={inner}>{children}</group>
       {!disabled && <mesh name={`station:${id}`} visible={false} onPointerDown={down}
-        onPointerOver={(e) => { e.stopPropagation(); setHover(true); hoverTip.text = disabled ? '' : (tip ?? ''); if (!held.id) document.body.style.cursor = 'pointer' }}
-        onPointerOut={() => { setHover(false); hoverTip.text = ''; if (!held.id) document.body.style.cursor = '' }}>
+        onPointerOver={(e) => { e.stopPropagation(); setHover(true); hoverTip.x = e.nativeEvent.clientX; hoverTip.y = e.nativeEvent.clientY; setTip(disabled || held.id ? '' : (tip ?? '')); if (!held.id) document.body.style.cursor = 'pointer' }}
+        onPointerOut={() => { setHover(false); setTip(''); if (!held.id) document.body.style.cursor = '' }}>
         <boxGeometry args={size} />
       </mesh>}
     </group>
@@ -215,8 +222,8 @@ export function Hold({ id, pos, size, tip, onHold, onStart, onEnd, children }: {
     <group position={pos}>
       {children}
       <mesh name={`hold:${id}`} visible={false} onPointerDown={start}
-        onPointerOver={(e) => { e.stopPropagation(); setHover(true); hoverTip.text = tip ?? ''; if (!held.id) document.body.style.cursor = 'pointer' }}
-        onPointerOut={() => { setHover(false); hoverTip.text = ''; if (!held.id) document.body.style.cursor = '' }}>
+        onPointerOver={(e) => { e.stopPropagation(); setHover(true); hoverTip.x = e.nativeEvent.clientX; hoverTip.y = e.nativeEvent.clientY; setTip(held.id ? '' : (tip ?? '')); if (!held.id) document.body.style.cursor = 'pointer' }}
+        onPointerOut={() => { setHover(false); setTip(''); if (!held.id) document.body.style.cursor = '' }}>
         <boxGeometry args={size} />
       </mesh>
     </group>
