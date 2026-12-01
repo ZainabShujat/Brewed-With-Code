@@ -9750,3 +9750,38 @@ body.hud-unified .ticket { top: 68px !important; right: 14px; left: auto; transf
 @media (max-width: 760px), (max-height: 500px) {
   body.hud-unified .ticket { top: 58px !important; right: 8px; left: auto; transform: none; }
 }
+
+/* Title About button & About page */
+.title-about {
+  position: fixed; top: 12px; right: 124px; z-index: 31;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 14px; padding: 8px 14px;
+  background: #fff6ee; color: #5e2a75;
+  font: 800 14px 'Trebuchet MS', sans-serif;
+  box-shadow: 0 4px 0 #c4528a; cursor: pointer;
+}
+.about-panel { max-width: 560px; max-height: 86vh; overflow-y: auto; text-align: left; }
+.about-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.about-badge {
+  padding: 4px 10px; border-radius: 999px;
+  background: #ffe6f2; border: 1.5px solid #f0b8d4; color: #9c346a;
+  font: 800 11.5px 'Trebuchet MS', sans-serif;
+}
+.about-panel h3 { margin: 12px 0 6px; color: #5e2a75; font: 900 14px 'Trebuchet MS', sans-serif; }
+.about-nav {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px;
+}
+.about-nav > div {
+  background: #fff4fa; border: 1.5px solid #ecd4e5; border-radius: 12px; padding: 8px 10px;
+  font-size: 12px; line-height: 1.35; color: #4a2560;
+}
+.about-nav b { display: block; color: #5e2a75; margin-bottom: 2px; }
+.about-cta {
+  background: linear-gradient(135deg, #fff4fa, #fff9e6);
+  border: 2px solid #f0a8ca; border-radius: 14px; padding: 12px 14px; margin: 12px 0;
+}
+.about-cta-title { font: 900 14px 'Trebuchet MS', sans-serif; color: #b83b7a; margin-bottom: 4px; }
+.about-cta p { margin: 0; font-size: 13px; line-height: 1.45; }
+@media (max-width: 640px) {
+  .about-nav { grid-template-columns: 1fr; }
+}

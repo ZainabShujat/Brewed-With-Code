@@ -28,11 +28,12 @@ import { Comic } from './opening/Comic'
 import { STORY_SEEN_KEY, type ComicId } from './opening/comics'
 import { introSeen, markIntroSeen } from './opening/store'
 import { Credits } from './Credits'
+import { About } from './About'
 import { currentMode } from '../systems/modes'
 import { Glyph } from './glyphs'
 
 // ── The game's front end: title screen → main menu → play, with a pause menu (Esc) ──────────
-export type Screen = 'title' | 'main' | 'howto' | 'settings' | 'credits' | 'playing' | 'paused' | 'creator' | 'newgame' | 'load' | 'journal' | 'modes'
+export type Screen = 'title' | 'main' | 'howto' | 'about' | 'settings' | 'credits' | 'playing' | 'paused' | 'creator' | 'newgame' | 'load' | 'journal' | 'modes'
 
 const load = (k: string, d: string) => { try { return localStorage.getItem(k) ?? d } catch { return d } }
 const save = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
@@ -65,7 +66,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
   // title + menu screens: a still front view of the café (no sway: a moving camera made the menu stutter);
   // the game also draws at a calmer 20 fps here (see startLoop), so the laptop / phone stays cool. Any key / click continues
   useEffect(() => {
-    if (screen !== 'title' && screen !== 'main' && screen !== 'howto' && screen !== 'settings' && screen !== 'credits' && screen !== 'newgame' && screen !== 'load') return
+    if (screen !== 'title' && screen !== 'main' && screen !== 'howto' && screen !== 'about' && screen !== 'settings' && screen !== 'credits' && screen !== 'newgame' && screen !== 'load') return
     setMode('exterior')
     view.yaw = 0; view.pitch = 0; view.zoom = 1.15
     const go = (e: KeyboardEvent) => { if (e.key === 'm' || e.key === 'M') return; if (screen === 'title') leaveTitle() }
@@ -124,6 +125,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           <button className="title-town" onClick={(e) => { e.stopPropagation(); if (latest()) continueGame(() => start(TOWN)); else viaPrologue(() => setScreen('modes')) }}>Enter the town</button>
         </div>
       )}
+      {screen === 'title' && <button className="title-about" onClick={(e) => { e.stopPropagation(); setScreen('about') }}>About</button>}
       {screen === 'title' && <button className="title-tutorial" onClick={(e) => { e.stopPropagation(); setScreen('howto') }}><Book size={18} /> Tutorial</button>}
 
       {screen === 'main' && (() => {
@@ -140,7 +142,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
             <button className="tmb" data-act="howto" onClick={() => setScreen('howto')}><Book size={22} /><span>How to Play</span></button>
             <button className="tmb" data-act="demo" onClick={() => { setScreen('playing'); useDemo.getState().start() }}><PlayTri size={22} /><span>Watch a demo<small>the game plays a day by itself</small></span></button>
             <button className="tmb" data-act="settings" onClick={() => setScreen('settings')}><Gear size={22} /><span>Settings</span></button>
-            <div className="tm-links"><button onClick={() => setScreen('credits')}>Credits</button><button onClick={() => setScreen('title')}>Title screen</button></div>
+            <div className="tm-links"><button onClick={() => setScreen('about')}>About</button><button onClick={() => setScreen('credits')}>Credits</button><button onClick={() => setScreen('title')}>Title screen</button></div>
           </div>
         )
       })()}
@@ -171,6 +173,7 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
               <button data-act="book" onClick={() => useBook.getState().show()}><Glyph e="" /> Recipe Book</button>
               <button data-act="journal" onClick={() => setScreen('journal')}><Glyph e="" /> Café Journal</button>
               <button onClick={() => setScreen('howto')}>How to play</button>
+              <button onClick={() => setScreen('about')}>About</button>
             </div>
           </div>
           <div className="pm-sec">
@@ -206,6 +209,8 @@ export function Menu({ screen, setScreen }: { screen: Screen; setScreen: (s: Scr
           <button onClick={() => setScreen(mode === 'exterior' ? 'main' : 'paused')}>Back</button>
         </div>
       )}
+
+      {screen === 'about' && <About onBack={() => setScreen(mode === 'exterior' ? 'main' : 'paused')} />}
 
       {screen === 'credits' && (
         <div className="panel text">

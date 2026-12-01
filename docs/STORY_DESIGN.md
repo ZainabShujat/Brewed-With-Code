@@ -37,7 +37,7 @@ different advice, different events. Names, looks and pronouns are first drafts f
   some once-only opportunities pass by.
 - **Arc:** *Sometimes you have to take the risk.* His last chapter is the one gamble he pushes for himself.
 
-### Juno Reyes: the Social One (they/them)
+### Juno Reyes: the Social One (he/him)
 - **Who:** knows every shopkeeper on the street by first name and their dog's name. Was "basically the
   neighbourhood's group chat" before the café existed. Runs the café's Foamfeed account.
 - **Look:** dusty-rose bomber jacket, a phone that's always at 3%, a different enamel pin every day.
@@ -46,7 +46,7 @@ different advice, different events. Names, looks and pronouns are first drafts f
   chapter early; regulars return more often.
 - **Weaknesses:** pitches publicity stunts that can backfire (a giveaway that empties the pantry, a trend that
   doesn't fit the café); ignores costs when excited.
-- **Arc:** *Hype isn't loyalty.* They learn the difference between a viral week and regulars who come every day.
+- **Arc:** *Hype isn't loyalty.* He learns the difference between a viral week and regulars who come every day.
 
 **Balance rule:** each companion is the best partner for one style of play and the hardest for another. Nobody is
 "the right pick". Tested by simulating the same 4-week run with each (see §10).
